@@ -302,6 +302,35 @@ footer p{margin:5px 0;max-width:900px}
   .sheet{border-radius:18px 18px 0 0;max-height:92dvh}
 }
 @keyframes rot{0%{opacity:0;transform:translateY(6px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-6px)}}
+
+/* ===== Tema Navidad ===== */
+.ann{background:linear-gradient(90deg,#8e1420,#b3202a 50%,#8e1420)}
+.ann .ic{color:#f5d27a}
+header.site{border-bottom:0}
+.garland{position:absolute;left:0;right:0;bottom:-17px;height:26px;pointer-events:none;z-index:2;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='26'%3E%3Cpath d='M0 3 Q35 15 70 3 T140 3' fill='none' stroke='%232b3a33' stroke-width='1.6'/%3E%3Crect x='16.5' y='8' width='4' height='3' fill='%232b3a33'/%3E%3Cellipse cx='18.5' cy='15' rx='4' ry='6' fill='%23e5383b'/%3E%3Crect x='50.5' y='8' width='4' height='3' fill='%232b3a33'/%3E%3Cellipse cx='52.5' cy='15' rx='4' ry='6' fill='%23f6c445'/%3E%3Crect x='86.5' y='8' width='4' height='3' fill='%232b3a33'/%3E%3Cellipse cx='88.5' cy='15' rx='4' ry='6' fill='%2334c172'/%3E%3Crect x='120.5' y='8' width='4' height='3' fill='%232b3a33'/%3E%3Cellipse cx='122.5' cy='15' rx='4' ry='6' fill='%234d8ff7'/%3E%3C/svg%3E") repeat-x 0 0/140px 26px}
+.garland::after{content:"";position:absolute;inset:0;background:inherit;filter:blur(4px) saturate(2.2) brightness(1.3);opacity:.15;animation:twinkle 2.2s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.85}}
+.xmas{display:inline-flex;align-items:center;gap:8px;background:#fdecee;color:#9b1622;border:1px solid #f4c7cc;font-weight:700;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:999px;margin:0 0 12px}
+.xmas .ic{width:16px;height:16px;color:#1f7a4a;fill:#1f7a4a;stroke:none}
+.xmas em{font-style:normal;font-weight:600;text-transform:none;letter-spacing:0;color:#6b1a21}
+.snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);animation:fall linear infinite}
+@keyframes fall{0%{top:-12px;transform:translateX(0)}50%{transform:translateX(var(--dx))}100%{top:104%;transform:translateX(0)}}
+.viewport .disc,.viewport .nav,.viewport .dots{z-index:2}
+.guar{background:radial-gradient(circle at 15% 0%,#1d5a43,transparent 55%),var(--forest)}
+.guar .cta-box{z-index:2}
+footer{position:relative;overflow:hidden}
+section[style*="--cream"],.band{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='none' stroke='%23c9a14a' stroke-opacity='.22' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M22 12v20M13 17l18 10M13 27l18-10M22 12l-3 3M22 12l3 3M22 32l-3-3M22 32l3-3'/%3E%3Cpath d='M68 58v14M62 61l12 8M62 69l12-8'/%3E%3C/g%3E%3C/svg%3E")}
+.form-card{border-color:#b3202a;position:relative}
+.form-card::before{content:"";display:block;height:7px;background:repeating-linear-gradient(135deg,#b3202a 0 10px,#fff 10px 20px)}
+.offer .tag{background:#b3202a}
+.offer .tag.gold{background:var(--gold);color:#2a1f05}
+.offer.on{border-color:#b3202a;box-shadow:0 0 0 3px rgba(179,32,42,.1)}
+.offer.on .rd{border-color:#b3202a}.offer.on .rd::after{background:#b3202a}
+.step .ico{background:linear-gradient(160deg,#b3202a,#8e1420)}
+.step .ico .ic{color:#fff}
+@media (prefers-reduced-motion:reduce){.snow{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ann .wrap>span:first-child{opacity:1}}
 </style>
 </head>
@@ -351,6 +380,7 @@ footer p{margin:5px 0;max-width:900px}
       <span><svg class="ic"><use href="#i-shield"/></svg>Compra segura</span>
     </div>
   </div>
+  <div class="garland" aria-hidden="true"></div>
 </header>
 
 <main>
@@ -368,6 +398,7 @@ footer p{margin:5px 0;max-width:900px}
     </div>
 
     <div class="buy">
+      <span class="xmas"><svg class="ic"><use href="#i-tree"/></svg>Especial Navidad<em id="xmasCount"></em></span>
       <div class="rating" id="rating" hidden></div>
       <h1 id="pNombre">Luces LED Inteligentes para Árbol de Navidad</h1>
       <p class="sub" id="pSub"></p>
@@ -402,7 +433,7 @@ footer p{margin:5px 0;max-width:900px}
               <div class="msg">Escribe tu nombre y apellidos</div>
             </div>
             <div class="fld" data-f="telefono">
-              <label for="f-tel">Teléfono <em>– te llamaremos para confirmar</em></label>
+              <label for="f-tel">Teléfono <em>– para la entrega</em></label>
               <div class="inp"><svg class="ic"><use href="#i-phone"/></svg><span class="pref">+34</span><input class="has-pref" id="f-tel" name="telefono" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="612 345 678" required></div>
               <div class="msg">Introduce un móvil o fijo español de 9 dígitos</div>
             </div>
@@ -454,7 +485,7 @@ footer p{margin:5px 0;max-width:900px}
       <div class="mini-trust">
         <div><svg class="ic"><use href="#i-cash"/></svg>Pago contra reembolso</div>
         <div><svg class="ic"><use href="#i-truck"/></svg>Envío gratis y asegurado</div>
-        <div><svg class="ic"><use href="#i-phone"/></svg>Confirmación telefónica</div>
+        <div><svg class="ic"><use href="#i-shield"/></svg>Garantía de 3 años</div>
         <div><svg class="ic"><use href="#i-return"/></svg><span><span class="dev"></span> días de devolución</span></div>
       </div>
     </div>
@@ -465,7 +496,7 @@ footer p{margin:5px 0;max-width:900px}
   <div class="wrap">
     <div><svg class="ic"><use href="#i-cash"/></svg><p style="margin:0"><b>Pagas al recibir</b><span>Efectivo al repartidor</span></p></div>
     <div><svg class="ic"><use href="#i-truck"/></svg><p style="margin:0"><b>Envío gratis</b><span id="bandEnvio">24/48h laborables</span></p></div>
-    <div><svg class="ic"><use href="#i-phone"/></svg><p style="margin:0"><b>Te llamamos</b><span>Para confirmar tu pedido</span></p></div>
+    <div><svg class="ic"><use href="#i-shield"/></svg><p style="margin:0"><b>Garantía 3 años</b><span>Compra 100% segura</span></p></div>
     <div><svg class="ic"><use href="#i-return"/></svg><p style="margin:0"><b><span class="dev"></span> días</b><span>Para devolverlo</span></p></div>
   </div>
 </div>
@@ -477,7 +508,7 @@ footer p{margin:5px 0;max-width:900px}
     <p class="lead-c">No necesitas tarjeta ni crear una cuenta. Así funciona tu pedido:</p>
     <div class="steps">
       <div class="step"><span class="num">01</span><div class="ico"><svg class="ic"><use href="#i-form"/></svg></div><h3>Rellena el formulario</h3><p>Solo nombre, teléfono y dirección. Menos de un minuto.</p></div>
-      <div class="step"><span class="num">02</span><div class="ico"><svg class="ic"><use href="#i-phone"/></svg></div><h3>Te llamamos para confirmar</h3><p>Verificamos tus datos y preparamos el envío ese mismo día.</p></div>
+      <div class="step"><span class="num">02</span><div class="ico"><svg class="ic"><use href="#i-box"/></svg></div><h3>Lo preparamos y enviamos</h3><p>Tu pedido sale de nuestro almacén en España y llega en 24/48h laborables.</p></div>
       <div class="step"><span class="num">03</span><div class="ico"><svg class="ic"><use href="#i-cash"/></svg></div><h3>Pagas al recibirlo</h3><p>El repartidor te lo entrega en casa y pagas en efectivo. Ni un euro antes.</p></div>
     </div>
     <div class="pay-bar">
@@ -580,7 +611,7 @@ footer p{margin:5px 0;max-width:900px}
       <p style="margin:0;color:var(--muted)">Número de pedido</p>
       <div class="oid" id="tId"></div>
       <ol>
-        <li><svg class="ic"><use href="#i-phone"/></svg><span>En breve <b>te llamaremos al <span id="tTel"></span></b> para confirmar tu pedido. Mantén el teléfono cerca.</span></li>
+        <li><svg class="ic"><use href="#i-box"/></svg><span>Ya estamos <b>preparando tu pedido</b>.</span></li>
         <li><svg class="ic"><use href="#i-truck"/></svg><span>Lo enviamos y lo recibes en <b>24/48h laborables</b>.</span></li>
         <li><svg class="ic"><use href="#i-cash"/></svg><span>Pagas <b id="tTotal"></b> en efectivo al repartidor.</span></li>
       </ol>
@@ -808,7 +839,7 @@ form.addEventListener('submit', async (e) => {
       throw new Error(j.error || 'No se ha podido enviar el pedido');
     }
     $('#tName').textContent = data.nombre.trim().split(' ')[0];
-    $('#tId').textContent = j.id; $('#tTel').textContent = data.telefono; $('#tTotal').textContent = eur(j.total);
+    $('#tId').textContent = j.id; $('#tTotal').textContent = eur(j.total);
     $('#thanksModal').classList.add('open'); document.body.style.overflow = 'hidden';
     track('Purchase', { value: j.total, currency: 'EUR', content_name: S.producto.nombre, num_items: j.cantidad });
     form.reset(); $('#provText').textContent = ''; $$('.fld', form).forEach((f) => f.classList.remove('ok', 'err'));
@@ -831,7 +862,7 @@ function openLegal(k) {
   const t = S.tienda;
   const id = `<p><b>${esc(t.empresa)}</b><br>NIF ${esc(t.nif)}<br>${esc(t.direccion)}<br><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></p>`;
   const docs = {
-    aviso: ['Aviso legal y condiciones de venta', `${id}<h4>Condiciones de venta</h4><p>Los precios indicados incluyen IVA. El envío es gratuito a Península y Baleares. El pago se realiza contra reembolso, en efectivo, en el momento de la entrega. Antes del envío contactaremos contigo para confirmar el pedido.</p><h4>Garantía</h4><p>Todos los productos cuentan con la garantía legal de 3 años conforme a la normativa española de consumidores.</p>`],
+    aviso: ['Aviso legal y condiciones de venta', `${id}<h4>Condiciones de venta</h4><p>Los precios indicados incluyen IVA. El envío es gratuito a Península y Baleares. El pago se realiza contra reembolso, en efectivo, en el momento de la entrega.</p><h4>Garantía</h4><p>Todos los productos cuentan con la garantía legal de 3 años conforme a la normativa española de consumidores.</p>`],
     privacidad: ['Política de privacidad', `${id}<h4>Datos que tratamos</h4><p>Nombre, teléfono, dirección de entrega y, opcionalmente, email.</p><h4>Finalidad y base legal</h4><p>Gestionar y entregar tu pedido y contactarte en relación con él (ejecución del contrato).</p><h4>Destinatarios</h4><p>La empresa logística encargada del almacenaje, transporte y cobro contra reembolso.</p><h4>Conservación</h4><p>Durante el tiempo necesario para la gestión del pedido y los plazos legales aplicables.</p><h4>Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ${esc(t.email)}. Puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>`],
     devoluciones: ['Envíos y devoluciones', `<h4>Envíos</h4><p>${esc(t.envioTexto)} a Península y Baleares. ${esc(t.corteTexto)}.</p><h4>Derecho de desistimiento</h4><p>Dispones de ${esc(t.devolucionDias)} días naturales desde la entrega para devolver el producto sin necesidad de justificación. Escríbenos a ${esc(t.email)} con tu número de pedido y te indicaremos cómo hacerlo. Reembolsaremos el importe en un plazo máximo de 14 días desde la recepción del producto.</p>`],
     cookies: ['Política de cookies', `<p>Utilizamos cookies técnicas necesarias para el funcionamiento de la web y, solo si las aceptas, cookies de medición publicitaria de Meta y TikTok.</p><p><a href="#" onclick="localStorage.removeItem('ck');location.reload();return false">Cambiar mis preferencias</a></p>`],
@@ -868,6 +899,24 @@ function consent() {
   $('#ckYes').onclick = () => { localStorage.setItem('ck', 'si'); $('#cookies').classList.remove('show'); loadPixels(); };
   $('#ckNo').onclick = () => { localStorage.setItem('ck', 'no'); $('#cookies').classList.remove('show'); };
 }
+
+// Navidad: nieve sobre las fotos y los bloques oscuros, y cuenta atrás
+function snow(el, n) {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'snow'; box.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('i'), sz = 2 + Math.random() * 4, dur = 7 + Math.random() * 9;
+    f.style.cssText = `left:${Math.random() * 100}%;width:${sz}px;height:${sz}px;opacity:${0.5 + Math.random() * 0.45};animation-duration:${dur}s;animation-delay:${-Math.random() * dur}s;--dx:${(Math.random() * 30 - 15).toFixed(0)}px`;
+    box.appendChild(f);
+  }
+  el.appendChild(box);
+}
+snow($('.viewport'), 26); snow($('.guar'), 30); snow($('footer'), 22);
+(() => {
+  const hoy = new Date(), nav = new Date(hoy.getFullYear(), 11, 25);
+  const d = Math.ceil((nav - new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 864e5);
+  if (d > 0 && d <= 40) $('#xmasCount').textContent = ` · faltan ${d} ${d === 1 ? 'día' : 'días'}`;
+})();
 
 fetch('/api/config').then((r) => r.json()).then((c) => { S = c; render(); consent(); })
   .catch(() => document.body.insertAdjacentHTML('afterbegin', '<div style="background:#fdecec;padding:10px;text-align:center">No se ha podido cargar la tienda. Recarga la página.</div>'));
