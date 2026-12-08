@@ -593,9 +593,6 @@ section[style*="--cream"],.band{background-image:url("data:image/svg+xml,%3Csvg 
         <button class="lk" data-legal="cookies">Cookies</button>
       </div>
     </div>
-    <p id="footContact"></p>
-    <p>Las imágenes son ilustrativas. El producto puede presentar pequeñas variaciones estéticas respecto a las fotografías sin alterar sus funciones.</p>
-    <p>Este sitio no está afiliado, patrocinado ni avalado por Meta Platforms, Inc. ni por TikTok.</p>
     <p>© <span id="year"></span> <span class="shop-name">Navilux</span>. Todos los derechos reservados.</p>
   </div>
 </footer>
@@ -704,7 +701,6 @@ function render() {
 
   renderReviews();
   $('#faqList').innerHTML = (S.faq || []).map(([q, a]) => `<details><summary>${esc(q)}${icon('plus')}</summary><p>${esc(a)}</p></details>`).join('');
-  $('#footContact').innerHTML = `${esc(t.empresa)} · NIF ${esc(t.nif)} · ${esc(t.direccion)} · <a href="mailto:${esc(t.email)}">${esc(t.email)}</a>`;
 
   selectOffer(sel.id);
 }
@@ -864,7 +860,7 @@ addEventListener('scroll', () => { if (window.scrollY < 500) $('#sticky').classL
 // ---------- Legal ----------
 function openLegal(k) {
   const t = S.tienda;
-  const id = `<p><b>${esc(t.empresa)}</b><br>NIF ${esc(t.nif)}<br>${esc(t.direccion)}<br><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></p>`;
+  const id = '';
   const docs = {
     aviso: ['Aviso legal y condiciones de venta', `${id}<h4>Condiciones de venta</h4><p>Los precios indicados incluyen IVA. El envío es gratuito a Península y Baleares. El pago se realiza contra reembolso, en efectivo, en el momento de la entrega.</p><h4>Garantía</h4><p>Todos los productos cuentan con la garantía legal de 3 años conforme a la normativa española de consumidores.</p>`],
     privacidad: ['Política de privacidad', `${id}<h4>Datos que tratamos</h4><p>Nombre, teléfono, dirección de entrega y, opcionalmente, email.</p><h4>Finalidad y base legal</h4><p>Gestionar y entregar tu pedido y contactarte en relación con él (ejecución del contrato).</p><h4>Destinatarios</h4><p>La empresa logística encargada del almacenaje, transporte y cobro contra reembolso.</p><h4>Conservación</h4><p>Durante el tiempo necesario para la gestión del pedido y los plazos legales aplicables.</p><h4>Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ${esc(t.email)}. Puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>`],
