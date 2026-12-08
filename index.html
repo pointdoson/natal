@@ -72,6 +72,7 @@ header.site .wrap{display:flex;align-items:center;justify-content:space-between;
 .price-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px}
 .price{font-size:2.3rem;font-weight:800;letter-spacing:-.02em}
 .old{color:#959ba5;text-decoration:line-through;font-size:1.1rem}
+.qty{flex-basis:100%;margin-top:-6px;font-size:.86rem;font-weight:600;color:var(--muted)}
 .save{background:var(--red);color:#fff;font-weight:700;font-size:.8rem;padding:5px 10px;border-radius:6px;letter-spacing:.03em}
 
 .cod{display:flex;gap:14px;align-items:center;background:var(--ok-bg);border:1px solid var(--ok-line);border-radius:var(--r);padding:14px 16px;margin-bottom:18px}
@@ -407,6 +408,7 @@ section[style*="--cream"],.band{background-image:url("data:image/svg+xml,%3Csvg 
         <span class="price" id="pPrecio">—</span>
         <span class="old" id="pAntes"></span>
         <span class="save" id="pAhorro" hidden></span>
+        <span class="qty" id="pQty"></span>
       </div>
 
       <div class="cod">
@@ -674,7 +676,8 @@ function render() {
   initGallery(imgs.length);
 
   // Ofertas
-  sel = p.ofertas.find((o) => /VENDIDO/i.test(o.etiqueta)) || p.ofertas[0];
+  // Empieza siempre en la oferta de menor cantidad (1 unidad) para que el precio de arriba no confunda
+  sel = [...p.ofertas].sort((a, b) => a.cantidad - b.cantidad)[0];
   const unit = p.ofertas[0]?.precio || 0;
   $('#offers').innerHTML = p.ofertas.map((o, i) => {
     const ahorro = unit * o.cantidad - o.precio;
@@ -736,6 +739,7 @@ function selectOffer(id) {
   $$('.offer').forEach((el) => { const on = el.dataset.id === sel.id; el.classList.toggle('on', on); el.querySelector('input').checked = on; });
   const antes = (p.precioAntes || 0) * sel.cantidad;
   $('#pPrecio').textContent = eur(sel.precio);
+  $('#pQty').textContent = sel.cantidad > 1 ? `Precio total por ${sel.cantidad} unidades` : 'Precio por 1 unidad';
   $('#pAntes').textContent = antes > sel.precio ? eur(antes) : '';
   $('#pAhorro').hidden = !(antes > sel.precio);
   $('#pAhorro').textContent = 'AHORRAS ' + eur(antes - sel.precio);
