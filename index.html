@@ -841,7 +841,7 @@ form.addEventListener('submit', async (e) => {
     $('#tName').textContent = data.nombre.trim().split(' ')[0];
     $('#tId').textContent = j.id; $('#tTotal').textContent = eur(j.total);
     $('#thanksModal').classList.add('open'); document.body.style.overflow = 'hidden';
-    track('Purchase', { value: j.total, currency: 'EUR', content_name: S.producto.nombre, num_items: j.cantidad });
+    track('Purchase', { value: j.total, currency: 'EUR', content_name: S.producto.nombre, content_type: 'product', num_items: j.cantidad }, j.id);
     form.reset(); $('#provText').textContent = ''; $$('.fld', form).forEach((f) => f.classList.remove('ok', 'err'));
   } catch (err) {
     const fe = $('#formError'); fe.textContent = err.message + '. Revisa los datos e inténtalo de nuevo.'; fe.style.display = 'block';
@@ -874,9 +874,9 @@ function openLegal(k) {
 
 // ---------- Píxeles (con consentimiento) ----------
 const q = []; let pxOn = false;
-function track(ev, data) {
-  if (!pxOn) return void q.push([ev, data]);
-  try { window.fbq && fbq('track', ev, data); window.ttq && ttq.track(ev === 'Purchase' ? 'CompletePayment' : ev, data); } catch {}
+function track(ev, data, eventID) {
+  if (!pxOn) return void q.push([ev, data, eventID]);
+  try { window.fbq && fbq('track', ev, data, eventID ? { eventID } : undefined); window.ttq && ttq.track(ev === 'Purchase' ? 'CompletePayment' : ev, data); } catch {}
 }
 function loadPixels() {
   const t = S.tienda;
@@ -888,7 +888,7 @@ function loadPixels() {
     !function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"];ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.load=function(e){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{};ttq._i[e]=[];ttq._i[e]._u=i;var o=d.createElement("script");o.type="text/javascript";o.async=!0;o.src=i+"?sdkid="+e+"&lib="+t;var a=d.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)}}(window,document,'ttq');
     ttq.load(t.pixelTikTok); ttq.page();
   }
-  pxOn = true; q.splice(0).forEach(([e, d]) => track(e, d));
+  pxOn = true; q.splice(0).forEach(([e, d, id]) => track(e, d, id));
 }
 function consent() {
   if (!S.tienda.pixelMeta && !S.tienda.pixelTikTok) return;
