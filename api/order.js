@@ -1,0 +1,77 @@
+import { getSettings } from '../lib/settings.js';
+import { get, set, hset, storeKind } from '../lib/store.js';
+import { send, body, newOrderId, PROVINCIAS } from '../lib/util.js';
+import { sendToN1 } from '../lib/n1.js';
+
+const clean = (v, max = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'Método no permitido' });
+  if (storeKind === 'none') return send(res, 500, { error: 'Base de datos no configurada (conecta Upstash Redis en Vercel).' });
+
+  const b = body(req);
+  if (b.web) return send(res, 200, { ok: true, id: 'OK' }); // honeypot anti-bots
+
+  const s = await getSettings();
+  const errores = {};
+
+  const nombre = clean(b.nombre, 80);
+  if (nombre.length < 3 || !/\s/.test(nombre)) errores.nombre = 'Escribe tu nombre y apellidos';
+
+  let telefono = String(b.telefono || '').replace(/[\s.\-()]/g, '').replace(/^(\+34|0034)/, '');
+  if (!/^[6789]\d{8}$/.test(telefono)) errores.telefono = 'Teléfono no válido (9 dígitos)';
+
+  const direccion = clean(b.direccion, 160);
+  if (direccion.length < 5) errores.direccion = 'Indica calle, número y piso';
+
+  const cp = String(b.cp || '').replace(/\D/g, '');
+  const pref = cp.slice(0, 2);
+  if (!/^\d{5}$/.test(cp) || !PROVINCIAS[pref]) errores.cp = 'Código postal no válido';
+  else if (s.envio.cpBloqueados.includes(pref)) errores.cp = s.envio.mensajeBloqueo;
+
+  const ciudad = clean(b.ciudad, 80);
+  if (ciudad.length < 2) errores.ciudad = 'Indica tu localidad';
+
+  const email = clean(b.email, 120);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errores.email = 'Email no válido';
+
+  const oferta = s.producto.ofertas.find((o) => o.id === String(b.oferta));
+  if (!oferta) errores.oferta = 'Elige una oferta';
+
+  if (Object.keys(errores).length) return send(res, 400, { error: 'Revisa los datos', errores });
+
+  const recentKey = 'recent:' + telefono;
+  const previo = await get(recentKey);
+
+  const order = {
+    id: newOrderId(),
+    creado: new Date().toISOString(),
+    estado: 'nuevo',
+    nombre, telefono, email, direccion, ciudad, cp,
+    provincia: PROVINCIAS[pref],
+    notas: clean(b.notas, 300),
+    oferta: oferta.id,
+    producto: `${s.producto.nombre} – ${oferta.titulo}`,
+    sku: oferta.sku || s.producto.sku,
+    cantidad: oferta.cantidad,
+    total: oferta.precio,
+    posibleDuplicado: previo ? previo.id : null,
+    origen: clean(b.origen, 300),
+    utm: typeof b.utm === 'object' && b.utm ? Object.fromEntries(Object.entries(b.utm).slice(0, 10).map(([k, v]) => [clean(k, 40), clean(v, 200)])) : {},
+    ip: clean(req.headers['x-forwarded-for']?.split(',')[0] || req.socket?.remoteAddress, 60),
+    n1: null,
+    historial: [{ fecha: new Date().toISOString(), texto: 'Pedido creado desde la web' }],
+  };
+
+  if (s.n1.activo && s.n1.modo === 'auto' && !order.posibleDuplicado) {
+    try { order.n1 = await sendToN1(s.n1, order); }
+    catch (e) { order.n1 = { ok: false, status: 0, mensaje: String(e.message || e), respuesta: '', fecha: new Date().toISOString() }; }
+    if (order.n1.ok) order.estado = 'enviado_n1';
+    order.historial.push({ fecha: new Date().toISOString(), texto: `Envío automático a N1: ${order.n1.mensaje} (HTTP ${order.n1.status})` });
+  }
+
+  await hset('orders', order.id, order);
+  await set(recentKey, { id: order.id }, 60 * 30);
+
+  send(res, 200, { ok: true, id: order.id, total: order.total, cantidad: order.cantidad });
+}

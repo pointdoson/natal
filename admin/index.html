@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel de control</title>
+<style>
+:root{--ink:#15171c;--muted:#626a76;--line:#e5e7eb;--bg:#f5f6f8;--forest:#0d3326;--forest2:#164a38;--gold:#c9a14a;--green:#0f9d4f;--red:#b3202a;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:#c9ccd2}
+.btn.pri{background:var(--forest);border-color:var(--forest);color:#fff}
+.btn.ok{background:var(--green);border-color:var(--green);color:#fff}
+.btn.dan{color:var(--red)}
+.btn.sm{padding:5px 10px;font-size:.85rem}
+.btn:disabled{opacity:.6;cursor:wait}
+input,select,textarea{width:100%;border:1px solid #d3d6db;border-radius:9px;padding:9px 11px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--forest);box-shadow:0 0 0 3px rgba(13,51,38,.1)}
+textarea{min-height:90px;resize:vertical}
+textarea.code{font-family:Consolas,Menlo,monospace;font-size:12.5px;min-height:320px}
+label.f{display:block;margin-bottom:12px}
+label.f>span{display:block;font-weight:600;font-size:.85rem;margin-bottom:4px}
+label.f small{display:block;color:var(--muted);font-size:.78rem;margin-top:3px}
+
+/* Login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px;width:100%;max-width:380px;box-shadow:0 20px 40px rgba(0,0,0,.06)}
+.login-card h1{font-size:1.3rem;margin:0 0 4px}
+.login-card p{color:var(--muted);margin:0 0 20px}
+.err{color:var(--red);font-size:.85rem;min-height:1.2em;margin:6px 0}
+
+/* Layout */
+#app{display:none;min-height:100vh}
+.side{position:fixed;inset:0 auto 0 0;width:230px;background:var(--forest);color:#d8e6de;display:flex;flex-direction:column;padding:18px 12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:#fff;font-size:1.05rem;padding:4px 10px 20px}
+.brand svg{width:22px;height:22px;fill:var(--gold)}
+.side nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;padding:10px 12px;border-radius:9px;cursor:pointer;text-align:left;font-weight:600}
+.side nav button:hover{background:rgba(255,255,255,.06)}
+.side nav button.on{background:rgba(255,255,255,.12);color:#fff}
+.side .bottom{margin-top:auto;display:grid;gap:6px}
+.side .bottom a,.side .bottom button{color:#b7cbc0;font-size:.85rem;display:flex;gap:8px;align-items:center;background:none;border:0;cursor:pointer;padding:8px 12px;text-decoration:none}
+.main{margin-left:230px;padding:26px 30px 60px;max-width:1400px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.top h1{font-size:1.4rem;margin:0}
+.alert{background:#fff7e0;border:1px solid #eed58a;color:#6b5000;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:.88rem}
+.alert.red{background:#fdecec;border-color:#f2c0c0;color:#8e1c1c}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card .k{color:var(--muted);font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:1.6rem;font-weight:800;margin-top:2px}
+.card .s{color:var(--muted);font-size:.8rem}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:18px}
+.panel h2{font-size:1.05rem;margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 16px}
+
+.filters{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.filters input{max-width:300px}
+.filters select{max-width:200px}
+.tbl-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r)}
+table.t{width:100%;border-collapse:collapse;font-size:.88rem}
+table.t th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#fafafa;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr:hover td{background:#fafbfc}
+table.t tr{cursor:pointer}
+.st{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.75rem;font-weight:700;white-space:nowrap}
+.st-nuevo{background:#e8f0fe;color:#1a56db}.st-confirmado{background:#e6f6ec;color:#0b7a3b}.st-enviado_n1{background:#efe9fb;color:#5b2bb5}
+.st-en_reparto{background:#fff4dc;color:#8a5a00}.st-entregado{background:#d9f2e3;color:#05602c}.st-devuelto{background:#fdecec;color:#a01b1b}.st-cancelado{background:#eeeff1;color:#555}
+.n1{font-size:.75rem;font-weight:700}
+.n1.ok{color:var(--green)}.n1.ko{color:var(--red)}
+.dup{font-size:.7rem;background:#fff1f1;color:var(--red);border-radius:5px;padding:1px 6px;margin-left:6px;font-weight:700}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* Drawer */
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:50}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;z-index:51;transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer-bg.open{display:block}
+.drawer header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.drawer header h3{margin:0;font-size:1.05rem}
+.drawer .body{padding:18px 20px;overflow:auto;flex:1}
+.drawer .foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:.9rem;margin-bottom:16px}
+.kv b{color:var(--muted);font-weight:600}
+.hist{list-style:none;padding:0;margin:0;font-size:.84rem;border-left:2px solid var(--line)}
+.hist li{padding:4px 0 8px 14px;position:relative}
+.hist li::before{content:"";position:absolute;left:-5px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--forest)}
+.hist time{color:var(--muted);font-size:.78rem;display:block}
+pre.resp{background:#0f1720;color:#d5e1ea;border-radius:10px;padding:12px;font-size:12px;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+
+/* Editores de listas */
+.list-row{display:grid;gap:8px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:#fcfcfd}
+.list-row .rm{justify-self:end}
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:12px}
+.img-grid div{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1/1;background:#eee}
+.img-grid img{width:100%;height:100%;object-fit:cover}
+.img-grid button{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:6px;width:24px;height:24px;cursor:pointer}
+.img-grid .ord{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-size:.72rem;border-radius:5px;padding:1px 6px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:12px}
+.chk input{width:auto}
+.vars code{background:#f0f2f4;border-radius:5px;padding:1px 6px;margin:2px;display:inline-block;font-size:.8rem}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.2s;z-index:99;font-weight:600}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.savebar{position:sticky;bottom:0;background:rgba(245,246,248,.92);backdrop-filter:blur(6px);padding:12px 0;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--line);margin-top:10px}
+.tab{display:none}.tab.on{display:block}
+
+@media (max-width:900px){
+  .side{position:static;width:auto;flex-direction:row;flex-wrap:wrap;padding:10px}
+  .side nav{display:flex;flex-wrap:wrap;gap:4px}
+  .side .bottom{display:none}
+  .brand{padding:6px 10px}
+  .main{margin:0;padding:16px}
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .grid2,.grid3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-orders" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div id="login">
+  <form class="login-card" id="loginForm">
+    <h1>Panel de control</h1>
+    <p>Introduce la contraseña de administrador.</p>
+    <label class="f"><span>Contraseña</span><input type="password" name="password" autocomplete="current-password" autofocus required></label>
+    <div class="err" id="loginErr"></div>
+    <button class="btn pri" style="width:100%;justify-content:center;padding:11px">Entrar</button>
+  </form>
+</div>
+
+<div id="app">
+  <aside class="side">
+    <div class="brand"><svg viewBox="0 0 24 24"><path d="M12 2 6 10h3l-4 6h5v6h4v-6h5l-4-6h3z"/></svg><span id="brandName">Panel</span></div>
+    <nav id="nav">
+      <button data-tab="pedidos" class="on"><svg class="ic"><use href="#i-orders"/></svg>Pedidos</button>
+      <button data-tab="producto"><svg class="ic"><use href="#i-tag"/></svg>Producto y ofertas</button>
+      <button data-tab="medios"><svg class="ic"><use href="#i-image"/></svg>Fotos y vídeo</button>
+      <button data-tab="opiniones"><svg class="ic"><use href="#i-star"/></svg>Opiniones</button>
+      <button data-tab="n1"><svg class="ic"><use href="#i-plug"/></svg>Integración N1</button>
+      <button data-tab="tienda"><svg class="ic"><use href="#i-gear"/></svg>Tienda y píxeles</button>
+    </nav>
+    <div class="bottom">
+      <a href="/" target="_blank"><svg class="ic"><use href="#i-ext"/></svg>Ver la tienda</a>
+      <button id="logout"><svg class="ic"><use href="#i-out"/></svg>Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="alerts"></div>
+
+    <!-- PEDIDOS -->
+    <section class="tab on" id="tab-pedidos">
+      <div class="top">
+        <h1>Pedidos</h1>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="reload"><svg class="ic"><use href="#i-refresh"/></svg>Actualizar</button>
+          <a class="btn" href="/api/admin?a=export"><svg class="ic"><use href="#i-dl"/></svg>Exportar CSV</a>
+        </div>
+      </div>
+      <div class="cards" id="stats"></div>
+      <div class="filters">
+        <input id="q" placeholder="Buscar nombre, teléfono, nº pedido, CP…">
+        <select id="fEstado"><option value="">Todos los estados</option></select>
+        <select id="fFecha"><option value="">Todas las fechas</option><option value="hoy">Hoy</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option></select>
+      </div>
+      <div class="tbl-wrap">
+        <table class="t">
+          <thead><tr><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Teléfono</th><th>Localidad</th><th>Oferta</th><th>Total</th><th>Estado</th><th>N1</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PRODUCTO -->
+    <section class="tab" id="tab-producto">
+      <div class="top"><h1>Producto y ofertas</h1></div>
+      <div class="panel">
+        <h2>Datos del producto</h2>
+        <label class="f"><span>Nombre del producto</span><input data-k="producto.nombre"></label>
+        <label class="f"><span>Subtítulo</span><textarea data-k="producto.subtitulo" style="min-height:60px"></textarea></label>
+        <div class="grid3">
+          <label class="f"><span>SKU principal (N1)</span><input data-k="producto.sku"></label>
+          <label class="f"><span>Precio "antes" por unidad (€)</span><input type="number" step="0.01" data-k="producto.precioAntes" data-num></label>
+          <label class="f"><span>Texto de stock</span><input data-k="producto.stockTexto"><small>Vacío = no se muestra</small></label>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Ofertas (cantidad y precio)</h2>
+        <div id="ofertas"></div>
+        <button class="btn sm" id="addOferta"><svg class="ic"><use href="#i-plus"/></svg>Añadir oferta</button>
+      </div>
+      <div class="panel">
+        <h2>Textos de la página</h2>
+        <label class="f"><span>Ventajas (una por línea)</span><textarea data-k="producto.beneficios" data-lines></textarea></label>
+        <label class="f"><span>Qué incluye la caja (una por línea)</span><textarea data-k="producto.incluye" data-lines></textarea></label>
+        <label class="f"><span>Características (formato "Nombre: valor", una por línea)</span><textarea data-k="producto.especificaciones" data-pairs></textarea></label>
+      </div>
+      <div class="panel">
+        <h2>Bloques con foto</h2>
+        <div id="secciones"></div>
+        <button class="btn sm" id="addSeccion"><svg class="ic"><use href="#i-plus"/></svg>Añadir bloque</button>
+      </div>
+      <div class="panel">
+        <h2>Preguntas frecuentes</h2>
+        <div id="faq"></div>
+        <button class="btn sm" id="addFaq"><svg class="ic"><use href="#i-plus"/></svg>Añadir pregunta</button>
+      </div>
+      <div class="savebar"><button class="btn ok save">Guardar cambios</button></div>
+    </section>
+
+    <!-- MEDIOS -->
+    <section class="tab" id="tab-medios">
+      <div class="top"><h1>Fotos y vídeo</h1></div>
+      <div class="panel">
+        <h2>Galería principal</h2>
+        <p style="color:var(--muted);margin-top:-6px">La primera foto es la portada. Sube tus archivos a la carpeta <code>media/</code> del proyecto (GitHub) y escribe aquí su ruta, por ejemplo <code>/media/foto-8.webp</code>, o pega una URL completa.</p>
+        <div class="img-grid" id="imgGrid"></div>
+        <div style="display:flex;gap:8px"><input id="newImg" placeholder="/media/nueva-foto.webp o https://…"><button class="btn" id="addImg">Añadir</button></div>
+      </div>
+      <div class="panel">
+        <h2>Vídeo</h2>
+        <label class="f"><span>Ruta o URL del vídeo .mp4</span><input data-k="producto.video" placeholder="/media/video.mp4"><small>Se mostrará en la galería principal. Usa un MP4 ligero (máx. 10–15 MB).</small></label>
+      </div>
+      <div class="savebar"><button class="btn ok save">Guardar cambios</button></div>
+    </section>
+
+    <!-- OPINIONES -->
+    <section class="tab" id="tab-opiniones">
+      <div class="top"><h1>Opiniones</h1><button class="btn pri" id="addOp"><svg class="ic"><use href="#i-plus"/></svg>Añadir opinión</button></div>
+      <div class="alert">Publica solo opiniones reales de clientes que han recibido el producto. Mientras no haya ninguna real, la tienda muestra las de ejemplo con la etiqueta EJEMPLO. En cuanto añades una real, las de ejemplo se ocultan automáticamente.</div>
+      <div id="opList"></div>
+      <div class="savebar"><button class="btn ok save">Guardar cambios</button></div>
+    </section>
+
+    <!-- N1 -->
+    <section class="tab" id="tab-n1">
+      <div class="top"><h1>Integración N1</h1><a class="btn" href="https://n1global.app/ajuda/integracao-parceiros-api" target="_blank" rel="noopener"><svg class="ic"><use href="#i-help"/></svg>Documentación N1</a></div>
+      <div class="panel">
+        <h2>1. Credenciales de la API de parceiros</h2>
+        <p style="color:var(--muted);margin-top:-6px">En N1: <b>Configurações → Settings → API Keys de Parceiros → Criar</b>. Copia la <b>API Key</b> (pk_live_…) y el <b>Webhook Secret</b>: solo se muestran una vez.</p>
+        <div class="grid3">
+          <label class="f"><span>Host de N1</span><input data-k="n1.baseUrl" placeholder="https://n1global.app"><small>El dominio donde abres tu panel N1</small></label>
+          <label class="f"><span>API Key</span><input type="password" data-k="n1.apiKey" autocomplete="off" placeholder="pk_live_…"><small id="envKeyNote">Más seguro: variable N1_API_KEY en Vercel</small></label>
+          <label class="f"><span>Webhook Secret</span><input type="password" data-k="n1.webhookSecret" autocomplete="off"><small id="envSecretNote">Más seguro: variable N1_WEBHOOK_SECRET en Vercel</small></label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="n1Health">Comprobar servicio N1</button>
+          <button class="btn pri" id="n1Products">Probar credenciales (leer catálogo y SKUs)</button>
+        </div>
+        <pre class="resp" id="n1ProdOut" hidden></pre>
+      </div>
+      <div class="panel">
+        <h2>2. Envío de pedidos</h2>
+        <label class="chk"><input type="checkbox" data-k="n1.activo" data-bool> Integración activa</label>
+        <div class="grid2">
+          <label class="f"><span>Cuándo enviar los pedidos a N1</span>
+            <select data-k="n1.modo"><option value="confirmar">Al marcar el pedido como "Confirmado" (recomendado)</option><option value="auto">Automáticamente al recibir el pedido</option></select>
+            <small>Confirmar por teléfono/WhatsApp antes reduce los rechazos en la entrega.</small></label>
+          <label class="chk" style="margin-top:26px"><input type="checkbox" data-k="n1.cancelarAlCancelar" data-bool> Al marcar "Cancelado", cancelar también en N1 (solo antes del despacho)</label>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>3. Recibir estados de N1 (entregado, rechazado, seguimiento)</h2>
+        <p style="color:var(--muted);margin-top:-6px">En N1, en la fila de tu API Key pulsa el <b>icono de webhook</b> (Callback de Status), pega esta URL, actívalo y usa <b>Testar Callback</b>:</p>
+        <div style="display:flex;gap:8px"><input id="cbUrl" readonly><button class="btn" id="cbCopy">Copiar</button></div>
+        <small style="color:var(--muted);display:block;margin-top:6px">Los pedidos cambian solos a "En reparto", "Entregado" o "Devuelto / rechazado" y guardan el código de seguimiento. La URL debe ser HTTPS: funciona una vez publicada en Vercel.</small>
+      </div>
+      <div class="panel">
+        <h2>4. Formato del pedido (JSON)</h2>
+        <p style="color:var(--muted);margin-top:-6px">Basado en el formato de pedido que N1 documenta en sus callbacks. Si N1 responde <b>400</b>, la respuesta indica en <code>details</code> qué campo ajustar. Variables:</p>
+        <div class="vars" style="margin-bottom:10px">
+          <code>{{id}}</code><code>{{nombre}}</code><code>{{telefono}}</code><code>{{telefono_int}}</code><code>{{email}}</code><code>{{direccion}}</code><code>{{ciudad}}</code><code>{{provincia}}</code><code>{{cp}}</code><code>{{notas}}</code><code>{{sku}}</code><code>{{producto}}</code><code>{{cantidad}}</code><code>{{total}}</code><code>{{precio_unidad}}</code><code>{{fecha}}</code>
+        </div>
+        <textarea class="code" data-k="n1.plantilla" spellcheck="false"></textarea>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn" id="n1Preview">Vista previa con pedido de ejemplo</button>
+          <button class="btn" id="n1Test"><svg class="ic"><use href="#i-send"/></svg>Crear pedido de prueba en N1 (y cancelarlo)</button>
+        </div>
+        <pre class="resp" id="n1Out" hidden></pre>
+      </div>
+      <div class="savebar"><button class="btn ok save">Guardar cambios</button></div>
+    </section>
+
+    <!-- TIENDA -->
+    <section class="tab" id="tab-tienda">
+      <div class="top"><h1>Tienda y píxeles</h1></div>
+      <div class="panel">
+        <h2>Datos de la tienda</h2>
+        <div class="grid2">
+          <label class="f"><span>Nombre de la tienda</span><input data-k="tienda.nombre"></label>
+          <label class="f"><span>Email de atención</span><input data-k="tienda.email"></label>
+          <label class="f"><span>Razón social</span><input data-k="tienda.empresa"></label>
+          <label class="f"><span>NIF / CIF</span><input data-k="tienda.nif"></label>
+        </div>
+        <label class="f"><span>Dirección fiscal</span><input data-k="tienda.direccion"></label>
+        <label class="f"><span>WhatsApp de atención (opcional, ej. 34600111222)</span><input data-k="tienda.whatsapp"><small>Se usa en el panel para enviar mensajes de confirmación a los clientes.</small></label>
+      </div>
+      <div class="panel">
+        <h2>Envío y devoluciones</h2>
+        <div class="grid3">
+          <label class="f"><span>Texto de envío</span><input data-k="tienda.envioTexto"></label>
+          <label class="f"><span>Texto de hora de corte</span><input data-k="tienda.corteTexto"></label>
+          <label class="f"><span>Días de devolución</span><input type="number" data-k="tienda.devolucionDias" data-num></label>
+        </div>
+        <div class="grid2">
+          <label class="f"><span>Prefijos de CP sin envío (separados por coma)</span><input data-k="envio.cpBloqueados" data-csv><small>35, 38 = Canarias · 51 = Ceuta · 52 = Melilla</small></label>
+          <label class="f"><span>Mensaje para CP sin envío</span><input data-k="envio.mensajeBloqueo"></label>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Píxeles de publicidad</h2>
+        <div class="grid2">
+          <label class="f"><span>ID del píxel de Meta (Facebook/Instagram)</span><input data-k="tienda.pixelMeta" placeholder="123456789012345"></label>
+          <label class="f"><span>ID del píxel de TikTok</span><input data-k="tienda.pixelTikTok" placeholder="C1234ABCD…"></label>
+        </div>
+        <small style="color:var(--muted)">Eventos enviados: PageView, InitiateCheckout (al empezar el formulario) y Purchase (pedido confirmado en la web) con el importe. Solo se cargan si el visitante acepta las cookies.</small>
+      </div>
+      <div class="savebar"><button class="btn ok save">Guardar cambios</button></div>
+    </section>
+  </main>
+</div>
+
+<div class="drawer-bg" id="dbg"></div>
+<aside class="drawer" id="drawer">
+  <header><h3 id="dTitle"></h3><span id="dStatus"></span><button class="btn sm" style="margin-left:auto" id="dClose"><svg class="ic"><use href="#i-x"/></svg></button></header>
+  <div class="body" id="dBody"></div>
+  <div class="foot" id="dFoot"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eur = (n) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+const fdate = (d) => new Date(d).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const ESTADO_TXT = { nuevo: 'Nuevo', confirmado: 'Confirmado', enviado_n1: 'Enviado a N1', en_reparto: 'En reparto', entregado: 'Entregado', devuelto: 'Devuelto / rechazado', cancelado: 'Cancelado' };
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
+async function api(a, data) {
+  const r = await fetch('/api/admin?a=' + a, data === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && a !== 'login') { showLogin(); throw new Error('Sesión caducada'); }
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+
+// ---------- Login ----------
+function showLogin() { $('#login').style.display = 'grid'; $('#app').style.display = 'none'; }
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  try { await api('login', { password: e.target.password.value }); e.target.reset(); start(); } catch (err) { $('#loginErr').textContent = err.message; }
+});
+$('#logout').onclick = async () => { await api('logout', {}); showLogin(); };
+
+let ORDERS = [], ESTADOS = [], SET = null, ME = null;
+
+async function start() {
+  try { ME = await api('me'); } catch { return showLogin(); }
+  $('#login').style.display = 'none'; $('#app').style.display = 'block';
+  const al = [];
+  if (ME.store === 'none') al.push('<div class="alert red"><b>Base de datos no conectada.</b> En Vercel ve a Storage → conecta Upstash Redis a este proyecto y vuelve a desplegar. Sin ello no se guardan los pedidos.</div>');
+  if (ME.store === 'local') al.push('<div class="alert">Modo local: los datos se guardan en <code>data/db.json</code>. En Vercel se usará Upstash Redis.</div>');
+  if (ME.passwordPorDefecto) al.push('<div class="alert red">Estás usando la contraseña por defecto. Define la variable <b>ADMIN_PASSWORD</b> en Vercel antes de publicar.</div>');
+  $('#alerts').innerHTML = al.join('');
+  if (ME.n1KeyEnEnv) $('#envKeyNote').textContent = 'Usando la variable N1_API_KEY (tiene prioridad)';
+  if (ME.n1SecretEnEnv) $('#envSecretNote').textContent = 'Usando la variable N1_WEBHOOK_SECRET (tiene prioridad)';
+  await Promise.all([loadOrders(), loadSettings()]);
+}
+
+// ---------- Navegación ----------
+$$('#nav button').forEach((b) => b.addEventListener('click', () => {
+  $$('#nav button').forEach((x) => x.classList.toggle('on', x === b));
+  $$('.tab').forEach((t) => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
+  scrollTo(0, 0);
+}));
+
+// ---------- Pedidos ----------
+async function loadOrders() {
+  const j = await api('orders');
+  ORDERS = j.orders; ESTADOS = j.estados;
+  if ($('#fEstado').options.length === 1) $('#fEstado').insertAdjacentHTML('beforeend', ESTADOS.map((s) => `<option value="${s}">${ESTADO_TXT[s]}</option>`).join(''));
+  renderOrders();
+}
+$('#reload').onclick = () => loadOrders().then(() => toast('Pedidos actualizados'));
+['q', 'fEstado', 'fFecha'].forEach((id) => $('#' + id).addEventListener('input', renderOrders));
+
+function renderOrders() {
+  const q = $('#q').value.trim().toLowerCase(), est = $('#fEstado').value, ff = $('#fFecha').value;
+  const now = Date.now(), today = new Date().toDateString();
+  const list = ORDERS.filter((o) => {
+    if (est && o.estado !== est) return false;
+    if (ff === 'hoy' && new Date(o.creado).toDateString() !== today) return false;
+    if (ff && ff !== 'hoy' && now - new Date(o.creado) > +ff * 864e5) return false;
+    if (q && ![o.id, o.nombre, o.telefono, o.cp, o.ciudad, o.email].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const hoy = ORDERS.filter((o) => new Date(o.creado).toDateString() === today);
+  const validos = ORDERS.filter((o) => o.estado !== 'cancelado');
+  const entregados = ORDERS.filter((o) => o.estado === 'entregado').length, devueltos = ORDERS.filter((o) => o.estado === 'devuelto').length;
+  $('#stats').innerHTML = `
+    <div class="card"><div class="k">Pedidos hoy</div><div class="v">${hoy.length}</div><div class="s">${eur(hoy.reduce((a, o) => a + o.total, 0))}</div></div>
+    <div class="card"><div class="k">Por confirmar</div><div class="v">${ORDERS.filter((o) => o.estado === 'nuevo').length}</div><div class="s">Estado "Nuevo"</div></div>
+    <div class="card"><div class="k">Total pedidos</div><div class="v">${validos.length}</div><div class="s">${eur(validos.reduce((a, o) => a + o.total, 0))} (sin cancelados)</div></div>
+    <div class="card"><div class="k">Tasa de entrega</div><div class="v">${entregados + devueltos ? Math.round(entregados / (entregados + devueltos) * 100) + '%' : '—'}</div><div class="s">${entregados} entregados · ${devueltos} devueltos</div></div>`;
+  $('#rows').innerHTML = list.length ? list.map((o) => `<tr data-id="${esc(o.id)}">
+    <td>${fdate(o.creado)}</td><td><b>${esc(o.id)}</b>${o.posibleDuplicado ? '<span class="dup">DUPLICADO?</span>' : ''}</td>
+    <td>${esc(o.nombre)}</td><td>${esc(o.telefono)}</td><td>${esc(o.ciudad)} <span style="color:var(--muted)">(${esc(o.cp)})</span></td>
+    <td>${o.cantidad}×</td><td><b>${eur(o.total)}</b></td>
+    <td><span class="st st-${o.estado}">${ESTADO_TXT[o.estado] || o.estado}</span></td>
+    <td>${o.n1 ? `<span class="n1 ${o.n1.ok ? 'ok' : 'ko'}" title="${esc(o.n1.mensaje || '')}">${o.n1.ok ? (o.n1Remoto?.publicStatus || 'OK') : 'Error ' + o.n1.status}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+  </tr>`).join('') : `<tr><td colspan="9" class="empty">${ORDERS.length ? 'Ningún pedido coincide con el filtro.' : 'Aún no hay pedidos. Cuando un cliente rellene el formulario aparecerá aquí.'}</td></tr>`;
+  $$('#rows tr[data-id]').forEach((tr) => tr.addEventListener('click', () => openOrder(tr.dataset.id)));
+}
+
+function openOrder(id) {
+  const o = ORDERS.find((x) => x.id === id); if (!o) return;
+  $('#dTitle').textContent = o.id;
+  $('#dStatus').innerHTML = `<span class="st st-${o.estado}">${ESTADO_TXT[o.estado]}</span>`;
+  const wa = SET?.tienda?.nombre || 'nuestra tienda';
+  const msg = `Hola ${o.nombre.split(' ')[0]}, te escribimos de ${wa} para confirmar tu pedido ${o.id}: ${o.producto}. Total a pagar al recibir: ${eur(o.total)}. Dirección: ${o.direccion}, ${o.cp} ${o.ciudad}. ¿Nos confirmas que los datos son correctos?`;
+  $('#dBody').innerHTML = `
+    <label class="f"><span>Estado</span><select id="dEstado">${ESTADOS.map((s) => `<option value="${s}" ${s === o.estado ? 'selected' : ''}>${ESTADO_TXT[s]}</option>`).join('')}</select>
+    <small>${SET?.n1?.activo && SET?.n1?.modo === 'confirmar' ? 'Al pasar a "Confirmado" el pedido se envía automáticamente a N1.' : ''}</small></label>
+    ${o.posibleDuplicado ? `<div class="alert red">Este cliente hizo otro pedido hace poco (${esc(o.posibleDuplicado)}). Revisa si es un duplicado.</div>` : ''}
+    <div class="kv">
+      <b>Fecha</b><span>${new Date(o.creado).toLocaleString('es-ES')}</span>
+      <b>Producto</b><span>${esc(o.producto)} (SKU ${esc(o.sku)})</span>
+      <b>Total</b><span><b>${eur(o.total)}</b> contra reembolso</span>
+      ${o.utm && Object.keys(o.utm).length ? `<b>Origen</b><span style="font-size:.8rem">${Object.entries(o.utm).map(([k, v]) => esc(k + '=' + v)).join('<br>')}</span>` : ''}
+    </div>
+    <h4 style="margin:0 0 8px">Datos del cliente</h4>
+    <div class="grid2">
+      ${[['nombre', 'Nombre'], ['telefono', 'Teléfono'], ['direccion', 'Dirección'], ['cp', 'Código postal'], ['ciudad', 'Localidad'], ['provincia', 'Provincia'], ['email', 'Email'], ['notas', 'Notas']]
+        .map(([k, l]) => `<label class="f"><span>${l}</span><input data-c="${k}" value="${esc(o[k] || '')}"></label>`).join('')}
+    </div>
+    <label class="f"><span>Añadir nota interna</span><input id="dNota" placeholder="Ej: no contesta, llamar mañana a las 18h"></label>
+    <h4 style="margin:6px 0 8px">Historial</h4>
+    <ul class="hist">${o.historial.slice().reverse().map((h) => `<li><time>${new Date(h.fecha).toLocaleString('es-ES')}</time>${esc(h.texto)}</li>`).join('')}</ul>
+    ${o.n1Remoto ? `<h4 style="margin:16px 0 8px">Estado en N1</h4><div class="kv">
+      <b>Estado N1</b><span>${esc(o.n1Remoto.publicStatus || '—')}</span>
+      <b>ID N1</b><span>${esc(o.n1Remoto.orderId || '—')}</span>
+      <b>Seguimiento</b><span>${o.n1Remoto.trackingUrl ? `<a href="${esc(o.n1Remoto.trackingUrl)}" target="_blank" rel="noopener">${esc(o.n1Remoto.tracking || 'Ver')}</a>` : esc(o.n1Remoto.tracking || '—')}${o.n1Remoto.transportista ? ' · ' + esc(o.n1Remoto.transportista) : ''}</span>
+      <b>Actualizado</b><span>${new Date(o.n1Remoto.actualizado).toLocaleString('es-ES')}</span></div>` : ''}
+    ${o.n1 ? `<h4 style="margin:16px 0 8px">Último envío a N1: ${esc(o.n1.mensaje || '')} (HTTP ${o.n1.status})</h4>
+      ${o.n1.warnings?.length ? `<div class="alert red">Avisos de N1: ${esc(o.n1.warnings.map((w) => w.code + ' ' + (w.sku || w.name || '')).join(', '))}. Sin SKU vinculado el pedido puede no salir del almacén.</div>` : ''}
+      <pre class="resp">${esc(o.n1.respuesta)}</pre>` : ''}`;
+  $('#dFoot').innerHTML = `
+    <button class="btn ok" id="dSave">Guardar</button>
+    <a class="btn" href="tel:+34${esc(o.telefono)}"><svg class="ic"><use href="#i-phone"/></svg>Llamar</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/34${esc(o.telefono)}?text=${encodeURIComponent(msg)}"><svg class="ic"><use href="#i-msg"/></svg>WhatsApp</a>
+    <button class="btn" id="dSend"><svg class="ic"><use href="#i-send"/></svg>${o.n1?.ok ? 'Reenviar' : 'Enviar'} a N1</button>
+    <button class="btn dan" id="dDel" style="margin-left:auto">Eliminar</button>`;
+
+  $('#dSave').onclick = async (e) => {
+    e.target.disabled = true;
+    const campos = {}; $$('[data-c]', $('#dBody')).forEach((i) => { if (i.value !== (o[i.dataset.c] || '')) campos[i.dataset.c] = i.value; });
+    try {
+      const j = await api('order-update', { id: o.id, estado: $('#dEstado').value, nota: $('#dNota').value.trim(), campos: Object.keys(campos).length ? campos : undefined });
+      Object.assign(o, j.order); renderOrders(); openOrder(o.id);
+      toast(j.order.n1 && j.order.estado === 'enviado_n1' ? 'Guardado y enviado a N1' : 'Pedido guardado');
+    } catch (err) { toast(err.message); e.target.disabled = false; }
+  };
+  $('#dSend').onclick = async (e) => {
+    if (o.n1?.ok && !confirm('Este pedido ya se envió correctamente a N1. ¿Enviarlo otra vez?')) return;
+    e.target.disabled = true;
+    try { const j = await api('order-send', { id: o.id }); Object.assign(o, j.order); renderOrders(); openOrder(o.id); toast(j.order.n1.ok ? 'Enviado a N1' : 'N1 devolvió un error'); }
+    catch (err) { toast(err.message); e.target.disabled = false; }
+  };
+  $('#dDel').onclick = async () => {
+    if (!confirm(`¿Eliminar definitivamente el pedido ${o.id}? No se puede deshacer.`)) return;
+    await api('order-delete', { id: o.id }); ORDERS = ORDERS.filter((x) => x.id !== o.id); renderOrders(); closeDrawer(); toast('Pedido eliminado');
+  };
+  $('#drawer').classList.add('open'); $('#dbg').classList.add('open');
+}
+function closeDrawer() { $('#drawer').classList.remove('open'); $('#dbg').classList.remove('open'); }
+$('#dClose').onclick = closeDrawer; $('#dbg').onclick = closeDrawer;
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeDrawer());
+
+// ---------- Ajustes ----------
+const getK = (o, k) => k.split('.').reduce((a, p) => a?.[p], o);
+const setK = (o, k, v) => { const ps = k.split('.'); const last = ps.pop(); ps.reduce((a, p) => (a[p] ||= {}), o)[last] = v; };
+
+async function loadSettings() {
+  const j = await api('settings'); SET = j.settings;
+  $('#brandName').textContent = SET.tienda.nombre;
+  $$('[data-k]').forEach((el) => {
+    const v = getK(SET, el.dataset.k);
+    if (el.hasAttribute('data-bool')) el.checked = !!v;
+    else if (el.hasAttribute('data-lines')) el.value = (v || []).join('\n');
+    else if (el.hasAttribute('data-pairs')) el.value = (v || []).map(([a, b]) => `${a}: ${b}`).join('\n');
+    else if (el.hasAttribute('data-csv')) el.value = (v || []).join(', ');
+    else el.value = v ?? '';
+  });
+  renderOfertas(); renderSecciones(); renderFaq(); renderImgs(); renderOps();
+}
+
+function collect() {
+  const s = structuredClone(SET);
+  $$('[data-k]').forEach((el) => {
+    let v = el.value;
+    if (el.hasAttribute('data-bool')) v = el.checked;
+    else if (el.hasAttribute('data-num')) v = Number(v) || 0;
+    else if (el.hasAttribute('data-lines')) v = v.split('\n').map((x) => x.trim()).filter(Boolean);
+    else if (el.hasAttribute('data-pairs')) v = v.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(':'); return i > 0 ? [x.slice(0, i).trim(), x.slice(i + 1).trim()] : [x, '']; });
+    else if (el.hasAttribute('data-csv')) v = v.split(',').map((x) => x.trim()).filter(Boolean);
+    setK(s, el.dataset.k, v);
+  });
+  s.producto.ofertas = $$('#ofertas .list-row').map((r, i) => ({
+    id: r.querySelector('[name=id]').value.trim() || String(i + 1),
+    cantidad: Math.max(1, parseInt(r.querySelector('[name=cantidad]').value) || 1),
+    titulo: r.querySelector('[name=titulo]').value.trim(),
+    precio: Number(r.querySelector('[name=precio]').value) || 0,
+    etiqueta: r.querySelector('[name=etiqueta]').value.trim(),
+    sku: r.querySelector('[name=sku]').value.trim(),
+  }));
+  s.producto.secciones = $$('#secciones .list-row').map((r) => ({ titulo: r.querySelector('[name=titulo]').value.trim(), texto: r.querySelector('[name=texto]').value.trim(), imagen: r.querySelector('[name=imagen]').value.trim() }));
+  s.faq = $$('#faq .list-row').map((r) => [r.querySelector('[name=q]').value.trim(), r.querySelector('[name=a]').value.trim()]).filter(([q]) => q);
+  s.producto.imagenes = IMGS.slice();
+  s.opiniones = $$('#opList .list-row').map((r) => ({
+    id: r.dataset.id, ejemplo: r.querySelector('[name=ejemplo]').checked,
+    nombre: r.querySelector('[name=nombre]').value.trim(), ciudad: r.querySelector('[name=ciudad]').value.trim(),
+    estrellas: Number(r.querySelector('[name=estrellas]').value) || 5, fecha: '',
+    texto: r.querySelector('[name=texto]').value.trim(), foto: r.querySelector('[name=foto]').value.trim(),
+  }));
+  return s;
+}
+
+$$('.save').forEach((b) => b.addEventListener('click', async () => {
+  const s = collect();
+  if (!s.producto.ofertas.length) return toast('Necesitas al menos una oferta');
+  const ids = s.producto.ofertas.map((o) => o.id); if (new Set(ids).size !== ids.length) return toast('Los ID de las ofertas deben ser distintos');
+  b.disabled = true;
+  try { await api('settings', { settings: s }); SET = s; $('#brandName').textContent = s.tienda.nombre; toast('Cambios guardados. La tienda se actualiza en unos segundos.'); }
+  catch (err) { toast(err.message); }
+  finally { b.disabled = false; }
+}));
+
+const rowTpl = (fields, extra = '') => `<div class="list-row" ${extra}>${fields}<button class="btn sm dan rm" type="button">Quitar</button></div>`;
+document.addEventListener('click', (e) => { const b = e.target.closest('.list-row .rm'); if (b) b.closest('.list-row').remove(); });
+
+function ofertaRow(o = {}) {
+  return rowTpl(`<div class="grid3" style="grid-template-columns:70px 90px 1fr 110px 1fr 1fr;gap:8px">
+    <label class="f" style="margin:0"><span>ID</span><input name="id" value="${esc(o.id)}"></label>
+    <label class="f" style="margin:0"><span>Unidades</span><input name="cantidad" type="number" min="1" value="${esc(o.cantidad || 1)}"></label>
+    <label class="f" style="margin:0"><span>Título</span><input name="titulo" value="${esc(o.titulo)}"></label>
+    <label class="f" style="margin:0"><span>Precio total €</span><input name="precio" type="number" step="0.01" value="${esc(o.precio)}"></label>
+    <label class="f" style="margin:0"><span>Etiqueta</span><input name="etiqueta" value="${esc(o.etiqueta)}" placeholder="MÁS VENDIDO"></label>
+    <label class="f" style="margin:0"><span>SKU N1</span><input name="sku" value="${esc(o.sku)}"></label></div>`);
+}
+function renderOfertas() { $('#ofertas').innerHTML = SET.producto.ofertas.map(ofertaRow).join(''); }
+$('#addOferta').onclick = () => $('#ofertas').insertAdjacentHTML('beforeend', ofertaRow({ id: String($$('#ofertas .list-row').length + 1), sku: SET.producto.sku }));
+
+function seccionRow(s = {}) {
+  return rowTpl(`<div style="display:grid;grid-template-columns:90px 1fr;gap:12px">
+    <img src="${esc(s.imagen)}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:8px;background:#eee">
+    <div><label class="f"><span>Título</span><input name="titulo" value="${esc(s.titulo)}"></label>
+    <label class="f"><span>Texto</span><textarea name="texto" style="min-height:70px">${esc(s.texto)}</textarea></label>
+    <label class="f" style="margin:0"><span>Imagen</span><input name="imagen" value="${esc(s.imagen)}" oninput="this.closest('.list-row').querySelector('img').src=this.value"></label></div></div>`);
+}
+function renderSecciones() { $('#secciones').innerHTML = (SET.producto.secciones || []).map(seccionRow).join(''); }
+$('#addSeccion').onclick = () => $('#secciones').insertAdjacentHTML('beforeend', seccionRow({ imagen: '/media/' }));
+
+function faqRow([q, a] = ['', '']) {
+  return rowTpl(`<label class="f" style="margin:0"><span>Pregunta</span><input name="q" value="${esc(q)}"></label><label class="f" style="margin:0"><span>Respuesta</span><textarea name="a" style="min-height:60px">${esc(a)}</textarea></label>`);
+}
+function renderFaq() { $('#faq').innerHTML = (SET.faq || []).map(faqRow).join(''); }
+$('#addFaq').onclick = () => $('#faq').insertAdjacentHTML('beforeend', faqRow());
+
+let IMGS = [];
+function renderImgs() {
+  if (!renderImgs.done) { IMGS = (SET.producto.imagenes || []).slice(); renderImgs.done = true; }
+  $('#imgGrid').innerHTML = IMGS.map((s, i) => `<div><img src="${esc(s)}" alt=""><span class="ord">${i + 1}</span><button data-rm="${i}" title="Quitar">×</button>
+    ${i ? `<button data-up="${i}" title="Mover a la izquierda" style="right:32px">‹</button>` : ''}</div>`).join('');
+  $$('#imgGrid [data-rm]').forEach((b) => (b.onclick = () => { IMGS.splice(+b.dataset.rm, 1); renderImgs(); }));
+  $$('#imgGrid [data-up]').forEach((b) => (b.onclick = () => { const i = +b.dataset.up; [IMGS[i - 1], IMGS[i]] = [IMGS[i], IMGS[i - 1]]; renderImgs(); }));
+}
+$('#addImg').onclick = () => { const v = $('#newImg').value.trim(); if (v) { IMGS.push(v); $('#newImg').value = ''; renderImgs(); } };
+
+function opRow(r = {}) {
+  return rowTpl(`<div class="grid3" style="grid-template-columns:1fr 1fr 110px;gap:8px">
+    <label class="f" style="margin:0"><span>Nombre (ej. Lucía M.)</span><input name="nombre" value="${esc(r.nombre)}"></label>
+    <label class="f" style="margin:0"><span>Ciudad</span><input name="ciudad" value="${esc(r.ciudad)}"></label>
+    <label class="f" style="margin:0"><span>Estrellas</span><select name="estrellas">${[5, 4, 3, 2, 1].map((n) => `<option ${+r.estrellas === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <label class="f" style="margin:0"><span>Opinión</span><textarea name="texto" style="min-height:60px">${esc(r.texto)}</textarea></label>
+    <label class="f" style="margin:0"><span>Foto del cliente (opcional)</span><input name="foto" value="${esc(r.foto)}" placeholder="/media/cliente-1.jpg"></label>
+    <label class="chk" style="margin:0"><input type="checkbox" name="ejemplo" ${r.ejemplo ? 'checked' : ''}> Es un ejemplo (se oculta cuando hay opiniones reales)</label>`, `data-id="${esc(r.id || 'r' + Date.now())}"`);
+}
+function renderOps() { $('#opList').innerHTML = (SET.opiniones || []).map(opRow).join(''); }
+$('#addOp').onclick = () => { $('#opList').insertAdjacentHTML('afterbegin', opRow({ estrellas: 5 })); $('#opList .list-row input').focus(); };
+
+// ---------- N1 ----------
+const tplEl = () => $('[data-k="n1.plantilla"]');
+$('#n1Preview').onclick = async () => {
+  const out = $('#n1Out'); out.hidden = false;
+  try { const j = await api('n1-preview', { plantilla: tplEl().value }); out.textContent = JSON.stringify(j.payload, null, 2); }
+  catch (err) { out.textContent = err.message; }
+};
+$('#n1Test').onclick = async (e) => {
+  const s = collect();
+  if (!confirm('Se creará en N1 un pedido de PRUEBA (María García López, Madrid) y se cancelará automáticamente justo después. Compruébalo en tu panel N1. ¿Continuar?')) return;
+  e.target.disabled = true; const out = $('#n1Out'); out.hidden = false; out.textContent = 'Enviando…';
+  try {
+    const j = await api('n1-test', { n1: s.n1 });
+    out.textContent = `${j.ok ? 'OK' : 'ERROR'} · HTTP ${j.status} · ${j.mensaje}\nID de prueba: ${j.testId}` +
+      (j.warnings?.length ? `\nAvisos: ${JSON.stringify(j.warnings)}` : '') +
+      (j.cancel ? `\nCancelación: ${j.cancel.mensaje} (HTTP ${j.cancel.status})` : '') +
+      `\n\nRespuesta de N1:\n${j.respuesta}\n\nEnviado:\n${JSON.stringify(j.enviado, null, 2)}`;
+  } catch (err) { out.textContent = err.message; }
+  finally { e.target.disabled = false; }
+};
+$('#n1Health').onclick = async () => {
+  const out = $('#n1ProdOut'); out.hidden = false; out.textContent = 'Comprobando…';
+  try { const j = await api('n1-health', { n1: collect().n1 }); out.textContent = `HTTP ${j.status}\n${j.respuesta}`; } catch (err) { out.textContent = err.message; }
+};
+$('#n1Products').onclick = async (e) => {
+  e.target.disabled = true; const out = $('#n1ProdOut'); out.hidden = false; out.textContent = 'Consultando catálogo…';
+  try {
+    const j = await api('n1-products', { n1: collect().n1 });
+    if (j.ok && j.products) {
+      const skus = new Set(collect().producto.ofertas.map((o) => o.sku));
+      out.textContent = `Credenciales correctas. ${j.products.length} productos en tu operación N1:\n\n` +
+        j.products.map((p) => `${skus.has(p.sku) ? '✓' : ' '} ${p.sku}  ·  ${p.name}  ·  ${p.active ? 'activo' : 'inactivo'}  ·  stock ≈ ${p.stock}`).join('\n') +
+        `\n\n✓ = SKU usado en tus ofertas. Los SKU de las ofertas deben coincidir con uno de esta lista.`;
+    } else out.textContent = `ERROR · HTTP ${j.status} · ${j.mensaje}\n\n${j.respuesta}`;
+  } catch (err) { out.textContent = err.message; }
+  finally { e.target.disabled = false; }
+};
+$('#cbUrl').value = location.origin + '/api/n1-callback';
+$('#cbCopy').onclick = () => { navigator.clipboard.writeText($('#cbUrl').value); toast('URL copiada'); };
+
+start();
+})();
+</script>
+</body>
+</html>
