@@ -138,9 +138,9 @@ export default async function handler(req, res) {
       }
 
       case 'dropea-health': {
-        const h = await dropeaHealth();
-        const shops = h.ok ? await dropeaShops() : null;
-        return send(res, 200, { ...h, tiendas: shops?.data ?? null });
+        const s = await getSettings();
+        const h = await dropeaHealth(s.dropea || {});
+        return send(res, 200, { ...h, tiendas: h.data ?? null });
       }
 
       case 'dropea-webhooks': {
