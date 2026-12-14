@@ -831,7 +831,7 @@ form.addEventListener('submit', async (e) => {
   data.oferta = sel.id; data.origen = location.href.slice(0, 300);
   try { data.utm = JSON.parse(sessionStorage.getItem('utm') || '{}'); } catch { data.utm = {}; }
   try {
-    const r = await fetch('/api/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    const r = await fetch('/api/order?t=calor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       for (const [k, msg] of Object.entries(j.errores || {})) {
@@ -919,7 +919,7 @@ snow($('.viewport'), 26); snow($('.guar'), 30); snow($('footer'), 22);
   if (false) $('#xmasCount').textContent = ` · faltan ${d} ${d === 1 ? 'día' : 'días'}`;
 })();
 
-fetch('/api/config').then((r) => r.json()).then((c) => { S = c; render(); consent(); })
+fetch('/api/config?t=calor').then((r) => r.json()).then((c) => { S = c; render(); consent(); })
   .catch(() => document.body.insertAdjacentHTML('afterbegin', '<div style="background:#fdecec;padding:10px;text-align:center">No se ha podido cargar la tienda. Recarga la página.</div>'));
 })();
 </script>
