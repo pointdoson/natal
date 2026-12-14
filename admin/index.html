@@ -175,7 +175,7 @@ pre.resp{background:#0f1720;color:#d5e1ea;border-radius:10px;padding:12px;font-s
         <h1>Pedidos</h1>
         <div style="display:flex;gap:8px">
           <button class="btn" id="reload"><svg class="ic"><use href="#i-refresh"/></svg>Actualizar</button>
-          <a class="btn" href="/api/admin?a=export"><svg class="ic"><use href="#i-dl"/></svg>Exportar CSV</a>
+          <a class="btn" id="expLink" href="/api/admin?a=export"><svg class="ic"><use href="#i-dl"/></svg>Exportar CSV</a>
         </div>
       </div>
       <div class="cards" id="stats"></div>
@@ -370,6 +370,9 @@ pre.resp{background:#0f1720;color:#d5e1ea;border-radius:10px;padding:12px;font-s
 <div class="toast" id="toast"></div>
 
 <script>
+const T = new URLSearchParams(location.search).get('t') === 'calor' ? 'calor' : '';
+addEventListener('DOMContentLoaded', () => { const e = document.getElementById('expLink'); if (e && T) e.href = '/api/admin?t=calor&a=export'; if (T) document.title = 'Panel · Calefactor'; });
+
 (() => {
 'use strict';
 const $ = (s, el = document) => el.querySelector(s);
@@ -381,7 +384,7 @@ const ESTADO_TXT = { nuevo: 'Nuevo', confirmado: 'Confirmado', enviado_n1: 'Envi
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
 async function api(a, data) {
-  const r = await fetch('/api/admin?a=' + a, data === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const r = await fetch('/api/admin?' + (T ? 't=' + T + '&' : '') + 'a=' + a, data === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && a !== 'login') { showLogin(); throw new Error('Sesión caducada'); }
   if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
