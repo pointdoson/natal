@@ -1,0 +1,57 @@
+{
+  "kv": {
+    "recent:611223344": {
+      "v": {
+        "id": "ES261214-C56D35"
+      },
+      "exp": 1797287021414
+    }
+  },
+  "hashes": {
+    "orders": {
+      "ES261214-C56D35": {
+        "id": "ES261214-C56D35",
+        "tienda": "calor",
+        "creado": "2026-12-14T21:53:41.412Z",
+        "estado": "nuevo",
+        "nombre": "Prueba Local",
+        "telefono": "611223344",
+        "email": "",
+        "direccion": "Calle 1, 2A",
+        "ciudad": "Madrid",
+        "cp": "28013",
+        "provincia": "Madrid",
+        "notas": "",
+        "oferta": "2",
+        "producto": "Mini Calefactor de Enchufe con Mando – 2 Calefactores",
+        "sku": "38-HI0069",
+        "cantidad": 2,
+        "total": 54.9,
+        "posibleDuplicado": null,
+        "origen": "",
+        "utm": {},
+        "ip": "::1",
+        "n1": null,
+        "historial": [
+          {
+            "fecha": "2026-12-14T21:53:41.412Z",
+            "texto": "Pedido creado desde la web"
+          },
+          {
+            "fecha": "2026-12-14T21:53:41.412Z",
+            "texto": "Envío automático a Dropea: Falta DROPEA_API_KEY en Vercel (HTTP 0)"
+          }
+        ],
+        "dropea": {
+          "confirmado": null,
+          "ok": false,
+          "status": 0,
+          "fecha": "2026-12-14T21:53:41.412Z",
+          "mensaje": "Falta DROPEA_API_KEY en Vercel",
+          "pedidoId": null,
+          "respuesta": "null"
+        }
+      }
+    }
+  }
+}
