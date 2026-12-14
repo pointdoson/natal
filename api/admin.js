@@ -2,6 +2,7 @@ import { getSettings, saveSettings, DEFAULT_SETTINGS } from '../lib/settings.js'
 import { get, set, hget, hset, hdel, hvals, storeKind } from '../lib/store.js';
 import { send, body, isAdmin, makeSessionCookie, clearSessionCookie, adminPassword, safeEqual } from '../lib/util.js';
 import { sendToN1, buildPayload, cancelInN1, listN1Products, n1Health, getN1Order } from '../lib/n1.js';
+import { sendToDropea, cancelInDropea, dropeaHealth, dropeaShops, dropeaRegisterWebhooks } from '../lib/dropea.js';
 
 const ESTADOS = ['nuevo', 'confirmado', 'enviado_n1', 'en_reparto', 'entregado', 'devuelto', 'cancelado'];
 
@@ -12,6 +13,13 @@ const SAMPLE = {
 };
 
 async function enviarPedido(s, order, motivo) {
+  if (s.dropea?.activo) {
+    try { order.dropea = await sendToDropea(s.dropea, order); }
+    catch (e) { order.dropea = { ok: false, status: 0, mensaje: String(e.message || e), fecha: new Date().toISOString() }; }
+    if (order.dropea.ok && ['nuevo', 'confirmado'].includes(order.estado)) order.estado = 'enviado_n1';
+    order.historial.push({ fecha: new Date().toISOString(), texto: `${motivo.replace('N1', 'Dropea')}: ${order.dropea.mensaje} (HTTP ${order.dropea.status})` });
+    return;
+  }
   try {
     order.n1 = await sendToN1(s.n1, order);
   } catch (e) {
@@ -70,7 +78,15 @@ export default async function handler(req, res) {
         if (b.estado && ESTADOS.includes(b.estado) && b.estado !== o.estado) {
           o.historial.push({ fecha: new Date().toISOString(), texto: `Estado: ${o.estado} → ${b.estado}` });
           o.estado = b.estado;
-          if (b.estado === 'confirmado' && s.n1.activo && s.n1.modo === 'confirmar' && !o.n1?.ok) {
+          if (b.estado === 'confirmado' && s.dropea?.activo && s.dropea.modo === 'confirmar' && !o.dropea?.ok) {
+            await enviarPedido(s, o, 'Envío a Dropea al confirmar');
+          }
+          if (b.estado === 'cancelado' && s.dropea?.activo && s.dropea.cancelarAlCancelar && o.dropea?.ok && !o.dropeaCancelado) {
+            const c = await cancelInDropea(o, b.nota || 'Cancelado desde la tienda').catch((e) => ({ ok: false, status: 0, mensaje: e.message }));
+            if (c.ok) o.dropeaCancelado = true;
+            o.historial.push({ fecha: new Date().toISOString(), texto: `Cancelación en Dropea: ${c.mensaje} (HTTP ${c.status})` });
+          }
+          if (!s.dropea?.activo && b.estado === 'confirmado' && s.n1.activo && s.n1.modo === 'confirmar' && !o.n1?.ok) {
             await enviarPedido(s, o, 'Envío a N1 al confirmar');
           }
           if (b.estado === 'cancelado' && s.n1.activo && s.n1.cancelarAlCancelar && o.n1?.ok && !o.n1Cancelado) {
@@ -119,6 +135,17 @@ export default async function handler(req, res) {
         try { return send(res, 200, { payload: buildPayload(b.plantilla || '', SAMPLE) }); } catch (e) {
           return send(res, 400, { error: 'JSON no válido: ' + e.message });
         }
+      }
+
+      case 'dropea-health': {
+        const h = await dropeaHealth();
+        const shops = h.ok ? await dropeaShops() : null;
+        return send(res, 200, { ...h, tiendas: shops?.data ?? null });
+      }
+
+      case 'dropea-webhooks': {
+        const host = req.headers['x-forwarded-host'] || req.headers.host;
+        return send(res, 200, { url: `https://${host}/api/dropea-callback`, resultado: await dropeaRegisterWebhooks(`https://${host}/api/dropea-callback`) });
       }
 
       case 'n1-health': {
