@@ -256,6 +256,22 @@ pre.resp{background:#0f1720;color:#d5e1ea;border-radius:10px;padding:12px;font-s
     <!-- N1 -->
     <section class="tab" id="tab-n1">
       <div class="top"><h1>Integración N1</h1><a class="btn" href="https://n1global.app/ajuda/integracao-parceiros-api" target="_blank" rel="noopener"><svg class="ic"><use href="#i-help"/></svg>Documentación N1</a></div>
+      <div class="panel" style="border:2px solid var(--line)">
+        <h2>Dropea (proveedor principal)</h2>
+        <p style="color:var(--muted);margin-top:-6px">Si está activa, los pedidos van a <b>Dropea</b> y no a N1. La API Key va en Vercel como <b>DROPEA_API_KEY</b> y el secreto de webhooks como <b>DROPEA_WEBHOOK_SECRET</b>.</p>
+        <label class="chk"><input type="checkbox" data-k="dropea.activo" data-bool> Enviar los pedidos a Dropea</label>
+        <div class="grid3">
+          <label class="f"><span>Cuándo enviar</span><select data-k="dropea.modo"><option value="auto">Automáticamente al recibir el pedido</option><option value="confirmar">Al marcar "Confirmado"</option></select></label>
+          <label class="f"><span>ID de la tienda en Dropea</span><input data-k="dropea.storeId" placeholder="p. ej. 1234"><small>Lo muestra el botón "Comprobar conexión"</small></label>
+          <label class="f"><span>ID de la variante del producto</span><input data-k="dropea.variantId" placeholder="12806"></label>
+        </div>
+        <label class="chk"><input type="checkbox" data-k="dropea.cancelarAlCancelar" data-bool> Al marcar "Cancelado", cancelar también en Dropea</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn pri" id="dpHealth">Comprobar conexión con Dropea</button>
+          <button class="btn" id="dpHooks">Activar avisos de estado (webhooks)</button>
+        </div>
+        <pre class="resp" id="dpOut" hidden></pre>
+      </div>
       <div class="panel">
         <h2>1. Credenciales de la API de parceiros</h2>
         <p style="color:var(--muted);margin-top:-6px">En N1: <b>Configurações → Settings → API Keys de Parceiros → Criar</b>. Copia la <b>API Key</b> (pk_live_…) y el <b>Webhook Secret</b>: solo se muestran una vez.</p>
@@ -336,6 +352,10 @@ pre.resp{background:#0f1720;color:#d5e1ea;border-radius:10px;padding:12px;font-s
         </div>
         <small style="color:var(--muted)">Eventos enviados: PageView, InitiateCheckout (al empezar el formulario) y Purchase (pedido confirmado en la web) con el importe. Solo se cargan si el visitante acepta las cookies.</small>
       </div>
+      <div class="panel">
+        <h2>Aviso al móvil (Pushcut)</h2>
+        <label class="f"><span>URL de la notificación de Pushcut (recibes un aviso por cada pedido nuevo)</span><input data-k="avisos.pushcutUrl" placeholder="https://api.pushcut.io/…/notifications/…"></label>
+      </div>
       <div class="savebar"><button class="btn ok save">Guardar cambios</button></div>
     </section>
   </main>
@@ -357,7 +377,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const eur = (n) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
 const fdate = (d) => new Date(d).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const ESTADO_TXT = { nuevo: 'Nuevo', confirmado: 'Confirmado', enviado_n1: 'Enviado a N1', en_reparto: 'En reparto', entregado: 'Entregado', devuelto: 'Devuelto / rechazado', cancelado: 'Cancelado' };
+const ESTADO_TXT = { nuevo: 'Nuevo', confirmado: 'Confirmado', enviado_n1: 'Enviado al proveedor', en_reparto: 'En reparto', entregado: 'Entregado', devuelto: 'Devuelto / rechazado', cancelado: 'Cancelado' };
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
 async function api(a, data) {
@@ -631,6 +651,14 @@ $('#n1Test').onclick = async (e) => {
       `\n\nRespuesta de N1:\n${j.respuesta}\n\nEnviado:\n${JSON.stringify(j.enviado, null, 2)}`;
   } catch (err) { out.textContent = err.message; }
   finally { e.target.disabled = false; }
+};
+$('#dpHealth').onclick = async () => {
+  const out = $('#dpOut'); out.hidden = false; out.textContent = 'Comprobando…';
+  try { const j = await api('dropea-health'); out.textContent = `HTTP ${j.status} · ${j.mensaje}\n\nTiendas:\n${JSON.stringify(j.tiendas, null, 2)}`; } catch (err) { out.textContent = err.message; }
+};
+$('#dpHooks').onclick = async () => {
+  const out = $('#dpOut'); out.hidden = false; out.textContent = 'Registrando…';
+  try { const j = await api('dropea-webhooks'); out.textContent = `URL: ${j.url}\n` + j.resultado.map((r) => `${r.topic}: HTTP ${r.status} ${r.mensaje}`).join('\n'); } catch (err) { out.textContent = err.message; }
 };
 $('#n1Health').onclick = async () => {
   const out = $('#n1ProdOut'); out.hidden = false; out.textContent = 'Comprobando…';
