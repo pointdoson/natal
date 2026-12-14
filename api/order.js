@@ -2,6 +2,8 @@ import { getSettings } from '../lib/settings.js';
 import { get, set, hset, storeKind } from '../lib/store.js';
 import { send, body, newOrderId, PROVINCIAS } from '../lib/util.js';
 import { sendToN1 } from '../lib/n1.js';
+import { notifyPushcut } from '../lib/notify.js';
+import { sendToDropea } from '../lib/dropea.js';
 
 const clean = (v, max = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
@@ -63,7 +65,12 @@ export default async function handler(req, res) {
     historial: [{ fecha: new Date().toISOString(), texto: 'Pedido creado desde la web' }],
   };
 
-  if (s.n1.activo && s.n1.modo === 'auto' && !order.posibleDuplicado) {
+  if (s.dropea?.activo && s.dropea.modo === 'auto' && !order.posibleDuplicado) {
+    try { order.dropea = await sendToDropea(s.dropea, order); }
+    catch (e) { order.dropea = { ok: false, status: 0, mensaje: String(e.message || e), fecha: new Date().toISOString() }; }
+    if (order.dropea.ok) order.estado = 'enviado_n1';
+    order.historial.push({ fecha: new Date().toISOString(), texto: `Envío automático a Dropea: ${order.dropea.mensaje} (HTTP ${order.dropea.status})` });
+  } else if (s.n1.activo && s.n1.modo === 'auto' && !order.posibleDuplicado) {
     try { order.n1 = await sendToN1(s.n1, order); }
     catch (e) { order.n1 = { ok: false, status: 0, mensaje: String(e.message || e), respuesta: '', fecha: new Date().toISOString() }; }
     if (order.n1.ok) order.estado = 'enviado_n1';
@@ -72,6 +79,7 @@ export default async function handler(req, res) {
 
   await hset('orders', order.id, order);
   await set(recentKey, { id: order.id }, 60 * 30);
+  await notifyPushcut(s.avisos?.pushcutUrl, order).catch(() => {});
 
   send(res, 200, { ok: true, id: order.id, total: order.total, cantidad: order.cantidad });
 }
