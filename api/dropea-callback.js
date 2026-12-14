@@ -43,7 +43,7 @@ export default async function handler(req, res) {
       actualizado: t,
     };
     order.historial.push({ fecha: t, texto: `Dropea (${topic}): ${status || '?'}${r.sub_status ? ' / ' + r.sub_status : ''}` });
-    const nuevo = mapDropeaStatus(status, topic);
+    const nuevo = mapDropeaStatus(`${status || ''}.${r.sub_status || ''}`, topic);
     if (nuevo && nuevo !== order.estado) {
       order.historial.push({ fecha: t, texto: `Estado actualizado automáticamente a "${TXT[nuevo]}"` });
       order.estado = nuevo;
