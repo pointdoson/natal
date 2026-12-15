@@ -780,7 +780,7 @@ const V = {
   direccion: (v) => v.trim().length >= 5,
   cp: (v) => /^\d{5}$/.test(v) && !!PROV[v.slice(0, 2)] && !(S.envio.cpBloqueados || []).includes(v.slice(0, 2)),
   ciudad: (v) => v.trim().length >= 2,
-  email: (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+
 };
 function check(n) {
   const el = form.elements[n], ok = V[n](el.value), box = el.closest('.fld');
@@ -913,6 +913,6 @@ function snow(el, n) {
 fetch('/api/config?t=calor').then((r) => r.json()).then((c) => { S = c; render(); consent(); })
   .catch(() => document.body.insertAdjacentHTML('afterbegin', '<div style="background:#fdecec;padding:10px;text-align:center">No se ha podido cargar la tienda. Recarga la página.</div>'));
 })();
-</script> 
+</script>
 </body>
 </html>
