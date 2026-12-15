@@ -779,7 +779,7 @@ const V = {
   direccion: (v) => v.trim().length >= 5,
   cp: (v) => /^\d{5}$/.test(v) && !!PROV[v.slice(0, 2)] && !(S.envio.cpBloqueados || []).includes(v.slice(0, 2)),
   ciudad: (v) => v.trim().length >= 2,
-  email: (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+
 };
 function check(n) {
   const el = form.elements[n], ok = V[n](el.value), box = el.closest('.fld');
