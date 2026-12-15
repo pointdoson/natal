@@ -457,15 +457,6 @@ section[style*="--cream"],.band{background-image:url("data:image/svg+xml,%3Csvg 
                 <div class="msg">Indica tu localidad</div>
               </div>
             </div>
-            <div class="fld" data-f="email">
-              <label for="f-email">Email <em>(opcional)</em></label>
-              <div class="inp"><svg class="ic"><use href="#i-mail"/></svg><input id="f-email" name="email" type="email" autocomplete="email" placeholder="tu@email.com"></div>
-              <div class="msg">Email no válido</div>
-            </div>
-            <div class="fld" data-f="notas">
-              <label for="f-notas">Indicaciones para la entrega <em>(opcional)</em></label>
-              <div class="inp"><svg class="ic"><use href="#i-note"/></svg><input id="f-notas" name="notas" placeholder="Horario, portal, referencia…"></div>
-            </div>
             <input class="hp" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
 
             <div class="sum">
@@ -863,7 +854,7 @@ function openLegal(k) {
   const id = '';
   const docs = {
     aviso: ['Aviso legal y condiciones de venta', `${id}<h4>Condiciones de venta</h4><p>Los precios indicados incluyen IVA. El envío es gratuito a Península y Baleares. El pago se realiza contra reembolso, en efectivo, en el momento de la entrega.</p><h4>Garantía</h4><p>Todos los productos cuentan con la garantía legal de 3 años conforme a la normativa española de consumidores.</p>`],
-    privacidad: ['Política de privacidad', `${id}<h4>Datos que tratamos</h4><p>Nombre, teléfono, dirección de entrega y, opcionalmente, email.</p><h4>Finalidad y base legal</h4><p>Gestionar y entregar tu pedido y contactarte en relación con él (ejecución del contrato).</p><h4>Destinatarios</h4><p>La empresa logística encargada del almacenaje, transporte y cobro contra reembolso.</p><h4>Conservación</h4><p>Durante el tiempo necesario para la gestión del pedido y los plazos legales aplicables.</p><h4>Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ${esc(t.email)}. Puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>`],
+    privacidad: ['Política de privacidad', `${id}<h4>Datos que tratamos</h4><p>Nombre, teléfono y dirección de entrega.</p><h4>Finalidad y base legal</h4><p>Gestionar y entregar tu pedido y contactarte en relación con él (ejecución del contrato).</p><h4>Destinatarios</h4><p>La empresa logística encargada del almacenaje, transporte y cobro contra reembolso.</p><h4>Conservación</h4><p>Durante el tiempo necesario para la gestión del pedido y los plazos legales aplicables.</p><h4>Tus derechos</h4><p>Acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ${esc(t.email)}. Puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>`],
     devoluciones: ['Envíos y devoluciones', `<h4>Envíos</h4><p>${esc(t.envioTexto)} a Península y Baleares. ${esc(t.corteTexto)}.</p><h4>Derecho de desistimiento</h4><p>Dispones de ${esc(t.devolucionDias)} días naturales desde la entrega para devolver el producto sin necesidad de justificación. Escríbenos a ${esc(t.email)} con tu número de pedido y te indicaremos cómo hacerlo. Reembolsaremos el importe en un plazo máximo de 14 días desde la recepción del producto.</p>`],
     cookies: ['Política de cookies', `<p>Utilizamos cookies técnicas necesarias para el funcionamiento de la web y, solo si las aceptas, cookies de medición publicitaria de Meta y TikTok.</p><p><a href="#" onclick="localStorage.removeItem('ck');location.reload();return false">Cambiar mis preferencias</a></p>`],
   };
