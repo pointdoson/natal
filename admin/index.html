@@ -370,8 +370,8 @@ pre.resp{background:#0f1720;color:#d5e1ea;border-radius:10px;padding:12px;font-s
 <div class="toast" id="toast"></div>
 
 <script>
-const T = new URLSearchParams(location.search).get('t') === 'calor' ? 'calor' : '';
-addEventListener('DOMContentLoaded', () => { const e = document.getElementById('expLink'); if (e && T) e.href = '/api/admin?t=calor&a=export'; if (T) document.title = 'Panel · Calefactor'; });
+const T = ['calor', 'juego'].includes(new URLSearchParams(location.search).get('t')) ? new URLSearchParams(location.search).get('t') : '';
+addEventListener('DOMContentLoaded', () => { const e = document.getElementById('expLink'); if (e && T) e.href = '/api/admin?t=' + T + '&a=export'; if (T) document.title = 'Panel · ' + (T === 'calor' ? 'Calefactor' : 'Juego'); });
 
 (() => {
 'use strict';
