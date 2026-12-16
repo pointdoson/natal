@@ -1,4 +1,4 @@
-import { getSettings, saveSettings, DEFAULT_SETTINGS, CALOR_SETTINGS, tiendaDe } from '../lib/settings.js';
+import { getSettings, saveSettings, DEFAULT_SETTINGS, defaultsDe, tiendaDe } from '../lib/settings.js';
 import { get, set, hget, hset, hdel, hvals, storeKind } from '../lib/store.js';
 import { send, body, isAdmin, makeSessionCookie, clearSessionCookie, adminPassword, safeEqual } from '../lib/util.js';
 import { sendToN1, buildPayload, cancelInN1, listN1Products, n1Health, getN1Order } from '../lib/n1.js';
@@ -131,7 +131,7 @@ export default async function handler(req, res) {
           await saveSettings(nuevo, T);
           return send(res, 200, { ok: true });
         }
-        return send(res, 200, { settings: await getSettings(T), defaults: T === 'calor' ? CALOR_SETTINGS : DEFAULT_SETTINGS });
+        return send(res, 200, { settings: await getSettings(T), defaults: defaultsDe(T) });
 
       case 'n1-preview': {
         try { return send(res, 200, { payload: buildPayload(b.plantilla || '', SAMPLE) }); } catch (e) {
