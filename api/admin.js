@@ -3,6 +3,7 @@ import { get, set, hget, hset, hdel, hvals, storeKind } from '../lib/store.js';
 import { send, body, isAdmin, makeSessionCookie, clearSessionCookie, adminPassword, safeEqual } from '../lib/util.js';
 import { sendToN1, buildPayload, cancelInN1, listN1Products, n1Health, getN1Order } from '../lib/n1.js';
 import { sendToDropea, cancelInDropea, dropeaHealth, dropeaShops, dropeaRegisterWebhooks } from '../lib/dropea.js';
+import { listarBloqueos, bloquear, desbloquear } from '../lib/bloqueos.js';
 
 const ESTADOS = ['nuevo', 'confirmado', 'enviado_n1', 'en_reparto', 'entregado', 'devuelto', 'cancelado'];
 
@@ -116,6 +117,23 @@ export default async function handler(req, res) {
         await hset('orders', o.id, o);
         return send(res, 200, { order: o });
       }
+
+      case 'bloqueos':
+        return send(res, 200, { bloqueos: await listarBloqueos(T) });
+
+      case 'bloqueo-add': {
+        const tipo = b.tipo === 'tel' ? 'tel' : 'ip';
+        let valor = String(b.valor || '').trim();
+        if (tipo === 'tel') valor = valor.replace(/\D/g, '').replace(/^(0034|34)(?=\d{9}$)/, '');
+        if (!valor || (tipo === 'tel' && !/^\d{9}$/.test(valor))) return send(res, 400, { error: tipo === 'tel' ? 'Teléfono no válido (9 dígitos)' : 'Indica una IP' });
+        const horas = Math.max(0, Number(b.horas) || 0);
+        const bl = await bloquear(T, tipo, valor, { pedido: b.pedido || null, horas, motivo: b.motivo || 'Bloqueado desde el panel', manual: true });
+        return send(res, 200, { bloqueo: bl });
+      }
+
+      case 'bloqueo-quitar':
+        await desbloquear(T, b.tipo === 'tel' ? 'tel' : 'ip', String(b.valor || ''));
+        return send(res, 200, { ok: true });
 
       case 'order-delete':
         await hdel('orders', b.id);
