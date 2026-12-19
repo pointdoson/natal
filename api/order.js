@@ -4,8 +4,12 @@ import { send, body, newOrderId, PROVINCIAS } from '../lib/util.js';
 import { sendToN1 } from '../lib/n1.js';
 import { notifyPushcut } from '../lib/notify.js';
 import { sendToDropea } from '../lib/dropea.js';
+import { buscarBloqueo, bloquear } from '../lib/bloqueos.js';
 
 const clean = (v, max = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+const ipDe = (req) => clean(req.headers['x-forwarded-for']?.split(',')[0] || req.headers['x-real-ip'] || req.socket?.remoteAddress, 60);
+const yaPedido = (id) => `Ya has realizado un pedido (nº ${id}). Lo recibirás en 24/48h y pagarás al recibirlo. Si necesitas cambiar algo, contáctanos.`;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'Método no permitido' });
@@ -43,6 +47,14 @@ export default async function handler(req, res) {
 
   if (Object.keys(errores).length) return send(res, 400, { error: 'Revisa los datos', errores });
 
+  // ¿Ya pidió desde este IP o con este teléfono? Se bloquea y se avisa
+  const ip = ipDe(req);
+  const prev = (await buscarBloqueo(tienda, 'ip', ip)) || (await buscarBloqueo(tienda, 'tel', telefono));
+  if (prev) {
+    if (prev.pedido) return send(res, 409, { error: yaPedido(prev.pedido), yaPedido: prev.pedido });
+    return send(res, 403, { error: 'No podemos aceptar pedidos desde este dispositivo o teléfono. Si crees que es un error, contáctanos.' });
+  }
+
   const recentKey = 'recent:' + telefono;
   const previo = await get(recentKey);
 
@@ -62,7 +74,7 @@ export default async function handler(req, res) {
     posibleDuplicado: previo ? previo.id : null,
     origen: clean(b.origen, 300),
     utm: typeof b.utm === 'object' && b.utm ? Object.fromEntries(Object.entries(b.utm).slice(0, 10).map(([k, v]) => [clean(k, 40), clean(v, 200)])) : {},
-    ip: clean(req.headers['x-forwarded-for']?.split(',')[0] || req.socket?.remoteAddress, 60),
+    ip,
     n1: null,
     historial: [{ fecha: new Date().toISOString(), texto: 'Pedido creado desde la web' }],
   };
@@ -81,6 +93,8 @@ export default async function handler(req, res) {
 
   await hset('orders', order.id, order);
   await set(recentKey, { id: order.id }, 60 * 30);
+  if (ip) await bloquear(tienda, 'ip', ip, { pedido: order.id, motivo: 'Pedido realizado' });
+  await bloquear(tienda, 'tel', telefono, { pedido: order.id, motivo: 'Pedido realizado' });
   await notifyPushcut(s.avisos?.pushcutUrl, order).catch(() => {});
 
   send(res, 200, { ok: true, id: order.id, total: order.total, cantidad: order.cantidad });
