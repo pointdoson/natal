@@ -633,6 +633,10 @@
   .of-ok h3{font-size:19px;font-weight:800;margin-bottom:8px}
   .of-ok p{font-size:14px;color:#444;line-height:1.55;margin-bottom:6px}
   .hp{position:absolute;left:-9999px;opacity:0}
+  .gallery{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .gallery-slide img{-webkit-user-drag:none;pointer-events:none}
+  .of-field.ok input{border-color:var(--teal);background:#fff}
+  .of-hint{font-size:11.5px;color:var(--text-soft);margin-top:4px}
 </style>
 </head>
 <body>
@@ -1082,12 +1086,12 @@
     </div>
     <form id="orderForm" novalidate autocomplete="on">
       <div class="of-err" id="ofErr"></div>
-      <div class="of-field" data-f="nombre"><label for="f-nombre">Nombre y apellidos</label><input id="f-nombre" name="nombre" autocomplete="name" placeholder="María García López"><div class="of-msg">Escribe tu nombre y apellidos</div></div>
-      <div class="of-field" data-f="telefono"><label for="f-tel">Teléfono (para la entrega)</label><input id="f-tel" name="telefono" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="612 345 678"><div class="of-msg">Introduce un teléfono español de 9 dígitos</div></div>
-      <div class="of-field" data-f="direccion"><label for="f-dir">Dirección</label><input id="f-dir" name="direccion" autocomplete="street-address" placeholder="Calle, número, piso y puerta"><div class="of-msg">Indica calle, número y piso</div></div>
+      <div class="of-field" data-f="nombre"><label for="f-nombre">Nombre y apellidos</label><input id="f-nombre" name="nombre" autocomplete="name" autocapitalize="words" maxlength="80" placeholder="María García López"><div class="of-msg">Escribe tu nombre y apellidos</div></div>
+      <div class="of-field" data-f="telefono"><label for="f-tel">Teléfono (para la entrega)</label><div style="position:relative"><span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;font-weight:700;color:#444">+34</span><input id="f-tel" name="telefono" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="11" placeholder="612 345 678" style="padding-left:52px"></div><div class="of-msg">Introduce un teléfono español de 9 dígitos</div></div>
+      <div class="of-field" data-f="direccion"><label for="f-dir">Dirección</label><input id="f-dir" name="direccion" autocomplete="street-address" maxlength="160" placeholder="Calle Mayor 12, 3º B"><div class="of-hint">Calle, número, piso y puerta</div><div class="of-msg">Indica calle, número y piso</div></div>
       <div class="of-row">
         <div class="of-field" data-f="cp"><label for="f-cp">Código postal</label><input id="f-cp" name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="28001"><div class="of-msg">Código postal no válido</div><div class="of-prov" id="ofProv"></div></div>
-        <div class="of-field" data-f="ciudad"><label for="f-ciudad">Localidad</label><input id="f-ciudad" name="ciudad" autocomplete="address-level2" placeholder="Madrid"><div class="of-msg">Indica tu localidad</div></div>
+        <div class="of-field" data-f="ciudad"><label for="f-ciudad">Localidad</label><input id="f-ciudad" name="ciudad" autocomplete="address-level2" autocapitalize="words" maxlength="80" placeholder="Madrid"><div class="of-msg">Indica tu localidad</div></div>
       </div>
       <input class="hp" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="of-sum">
@@ -1572,6 +1576,23 @@
   }
   window.NV = { render: render };
 
+  // galería: deslizar con el dedo o arrastrar con el ratón
+  (function(){
+    var g = document.getElementById('gallery'), x0 = null, y0 = 0, moved = false;
+    function start(x, y){ x0 = x; y0 = y; moved = false; }
+    function end(x, y){
+      if (x0 === null) return;
+      var dx = x - x0, dy = y - y0; x0 = null;
+      if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) { moved = true; moveDot(dx < 0 ? 1 : -1); }
+    }
+    g.addEventListener('touchstart', function(e){ var t = e.touches[0]; start(t.clientX, t.clientY); }, { passive: true });
+    g.addEventListener('touchend', function(e){ var t = e.changedTouches[0]; end(t.clientX, t.clientY); });
+    g.addEventListener('mousedown', function(e){ start(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', function(e){ end(e.clientX, e.clientY); });
+    // evita que el toque al final del deslizamiento cuente como clic extra
+    g.addEventListener('click', function(e){ if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  })();
+
   function build(){
     var P = S.producto;
     document.title = P.nombre + ' · Pago contra reembolso | ' + (S.tienda.nombre || 'Navilux');
@@ -1624,16 +1645,41 @@
     cp: function(v){ return /^\d{5}$/.test(v) && !!PROV[v.slice(0, 2)] && !((S && S.envio.cpBloqueados) || []).includes(v.slice(0, 2)); },
     ciudad: function(v){ return v.trim().length >= 2; }
   };
+  var MSG = { nombre: 'Escribe tu nombre y apellidos', telefono: 'Introduce un móvil o fijo español de 9 dígitos (empieza por 6, 7, 8 o 9)',
+    direccion: 'Indica calle, número y piso', cp: 'Código postal no válido', ciudad: 'Indica tu localidad' };
   function check(n){
-    var el = form.elements[n], ok = V[n](el.value);
-    el.closest('.of-field').classList.toggle('err', !ok);
+    var el = form.elements[n], ok = V[n](el.value), box = el.closest('.of-field');
+    if (n === 'cp' && /^\d{5}$/.test(el.value) && ((S && S.envio.cpBloqueados) || []).includes(el.value.slice(0, 2))) box.querySelector('.of-msg').textContent = S.envio.mensajeBloqueo;
+    else box.querySelector('.of-msg').textContent = MSG[n];
+    box.classList.toggle('err', !ok); box.classList.toggle('ok', ok);
     return ok;
   }
-  Object.keys(V).forEach(function(n){ form.elements[n].addEventListener('blur', function(){ if (form.elements[n].value) check(n); }); });
+  Object.keys(V).forEach(function(n){
+    var el = form.elements[n];
+    el.addEventListener('blur', function(){ if (el.value) check(n); });
+    el.addEventListener('input', function(){ if (el.closest('.of-field').classList.contains('err')) check(n); });
+  });
+  // teléfono: solo números, quita +34/0034 y lo muestra como 612 345 678
+  form.elements.telefono.addEventListener('input', function(e){
+    var d = e.target.value.replace(/\D/g, '');
+    if (d.length > 9 && d.indexOf('0034') === 0) d = d.slice(4);
+    else if (d.length > 9 && d.indexOf('34') === 0) d = d.slice(2);
+    d = d.slice(0, 9);
+    e.target.value = d.replace(/^(\d{3})(\d{0,3})(\d{0,3}).*/, function(_, a, b, c){ return [a, b, c].filter(Boolean).join(' '); });
+    if (d.length === 9) check('telefono');
+  });
+  // nombre y localidad: primera letra en mayúscula
+  ['nombre', 'ciudad'].forEach(function(n){
+    form.elements[n].addEventListener('blur', function(e){
+      e.target.value = e.target.value.replace(/\s+/g, ' ').trim().toLowerCase().replace(/(^|[\s\-'])([a-záéíóúüñ])/g, function(_, p, l){ return p + l.toUpperCase(); }).replace(/\b(De|Del|La|Las|Los|Y)\b(?!$)/g, function(w, _, i){ return i ? w.toLowerCase() : w; });
+    });
+  });
+  form.elements.direccion.addEventListener('blur', function(e){ e.target.value = e.target.value.replace(/\s+/g, ' ').trim(); });
   form.elements.cp.addEventListener('input', function(e){
     e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5);
     var p = PROV[e.target.value.slice(0, 2)];
     $('#ofProv').textContent = e.target.value.length === 5 && p ? p : '';
+    if (e.target.value.length === 5) check('cp');
   });
 
   var enviando = false;
@@ -1645,7 +1691,7 @@
     if (bad.length) { form.elements[bad[0]].focus(); return; }
     enviando = true; var btn = $('#ofSubmit'); btn.textContent = 'Enviando…';
     $('#ofErr').style.display = 'none';
-    var data = { nombre: form.elements.nombre.value, telefono: form.elements.telefono.value, direccion: form.elements.direccion.value,
+    var data = { nombre: form.elements.nombre.value.trim(), telefono: form.elements.telefono.value.replace(/\D/g, ''), direccion: form.elements.direccion.value,
       cp: form.elements.cp.value, ciudad: form.elements.ciudad.value, web: form.elements.web.value, oferta: sel.id,
       origen: location.href, utm: Object.fromEntries(new URLSearchParams(location.search)) };
     try {
