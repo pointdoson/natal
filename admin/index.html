@@ -136,6 +136,7 @@ pre.resp{background:#0f1720;color:#d5e1ea;border-radius:10px;padding:12px;font-s
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
   <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </svg>
 
@@ -158,6 +159,7 @@ pre.resp{background:#0f1720;color:#d5e1ea;border-radius:10px;padding:12px;font-s
       <button data-tab="medios"><svg class="ic"><use href="#i-image"/></svg>Fotos y vídeo</button>
       <button data-tab="opiniones"><svg class="ic"><use href="#i-star"/></svg>Opiniones</button>
       <button data-tab="n1"><svg class="ic"><use href="#i-plug"/></svg>Integración N1</button>
+      <button data-tab="bloqueos"><svg class="ic"><use href="#i-ban"/></svg>Bloqueos</button>
       <button data-tab="tienda"><svg class="ic"><use href="#i-gear"/></svg>Tienda y píxeles</button>
     </nav>
     <div class="bottom">
@@ -180,14 +182,38 @@ pre.resp{background:#0f1720;color:#d5e1ea;border-radius:10px;padding:12px;font-s
       </div>
       <div class="cards" id="stats"></div>
       <div class="filters">
-        <input id="q" placeholder="Buscar nombre, teléfono, nº pedido, CP…">
+        <input id="q" placeholder="Buscar nombre, teléfono, IP, nº pedido, CP…">
         <select id="fEstado"><option value="">Todos los estados</option></select>
         <select id="fFecha"><option value="">Todas las fechas</option><option value="hoy">Hoy</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option></select>
       </div>
       <div class="tbl-wrap">
         <table class="t">
-          <thead><tr><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Teléfono</th><th>Localidad</th><th>Oferta</th><th>Total</th><th>Estado</th><th>N1</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Pedido</th><th>Cliente</th><th>Teléfono</th><th>IP</th><th>Localidad</th><th>Oferta</th><th>Total</th><th>Estado</th><th>N1</th></tr></thead>
           <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BLOQUEOS -->
+    <section class="tab" id="tab-bloqueos">
+      <div class="top">
+        <h1>Bloqueos</h1>
+        <button class="btn" id="blReload"><svg class="ic"><use href="#i-refresh"/></svg>Actualizar</button>
+      </div>
+      <div class="panel">
+        <p style="margin-top:0;color:var(--muted)">Después de cada pedido, el IP y el teléfono del cliente quedan bloqueados <b>24 horas</b> en esta tienda, para evitar pedidos repetidos o de broma. Aquí puedes ver quién está bloqueado, quitar un bloqueo o bloquear a alguien a mano.</p>
+        <div class="grid3">
+          <label class="f"><span>Tipo</span><select id="blTipo"><option value="ip">IP</option><option value="tel">Teléfono</option></select></label>
+          <label class="f"><span>IP o teléfono</span><input id="blValor" placeholder="Ej: 83.45.120.7 o 612345678"></label>
+          <label class="f"><span>Duración</span><select id="blHoras"><option value="24">24 horas</option><option value="168">7 días</option><option value="720">30 días</option><option value="0">Permanente</option></select></label>
+        </div>
+        <label class="f"><span>Motivo (opcional)</span><input id="blMotivo" placeholder="Ej: pedido de broma, rechazó 2 veces…"></label>
+        <button class="btn pri" id="blAdd"><svg class="ic"><use href="#i-ban"/></svg>Bloquear</button>
+      </div>
+      <div class="tbl-wrap" style="margin-top:16px">
+        <table class="t">
+          <thead><tr><th>Tipo</th><th>IP / Teléfono</th><th>Pedido</th><th>Motivo</th><th>Desde</th><th>Hasta</th><th></th></tr></thead>
+          <tbody id="blRows"></tbody>
         </table>
       </div>
     </section>
@@ -438,7 +464,7 @@ function renderOrders() {
     if (est && o.estado !== est) return false;
     if (ff === 'hoy' && new Date(o.creado).toDateString() !== today) return false;
     if (ff && ff !== 'hoy' && now - new Date(o.creado) > +ff * 864e5) return false;
-    if (q && ![o.id, o.nombre, o.telefono, o.cp, o.ciudad, o.email].join(' ').toLowerCase().includes(q)) return false;
+    if (q && ![o.id, o.nombre, o.telefono, o.cp, o.ciudad, o.email, o.ip].join(' ').toLowerCase().includes(q)) return false;
     return true;
   });
   const hoy = ORDERS.filter((o) => new Date(o.creado).toDateString() === today);
@@ -451,11 +477,11 @@ function renderOrders() {
     <div class="card"><div class="k">Tasa de entrega</div><div class="v">${entregados + devueltos ? Math.round(entregados / (entregados + devueltos) * 100) + '%' : '—'}</div><div class="s">${entregados} entregados · ${devueltos} devueltos</div></div>`;
   $('#rows').innerHTML = list.length ? list.map((o) => `<tr data-id="${esc(o.id)}">
     <td>${fdate(o.creado)}</td><td><b>${esc(o.id)}</b>${o.posibleDuplicado ? '<span class="dup">DUPLICADO?</span>' : ''}</td>
-    <td>${esc(o.nombre)}</td><td>${esc(o.telefono)}</td><td>${esc(o.ciudad)} <span style="color:var(--muted)">(${esc(o.cp)})</span></td>
+    <td>${esc(o.nombre)}</td><td>${esc(o.telefono)}</td><td style="font-family:monospace;font-size:.8rem">${esc(o.ip || '—')}</td><td>${esc(o.ciudad)} <span style="color:var(--muted)">(${esc(o.cp)})</span></td>
     <td>${o.cantidad}×</td><td><b>${eur(o.total)}</b></td>
     <td><span class="st st-${o.estado}">${ESTADO_TXT[o.estado] || o.estado}</span></td>
     <td>${o.n1 ? `<span class="n1 ${o.n1.ok ? 'ok' : 'ko'}" title="${esc(o.n1.mensaje || '')}">${o.n1.ok ? (o.n1Remoto?.publicStatus || 'OK') : 'Error ' + o.n1.status}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
-  </tr>`).join('') : `<tr><td colspan="9" class="empty">${ORDERS.length ? 'Ningún pedido coincide con el filtro.' : 'Aún no hay pedidos. Cuando un cliente rellene el formulario aparecerá aquí.'}</td></tr>`;
+  </tr>`).join('') : `<tr><td colspan="10" class="empty">${ORDERS.length ? 'Ningún pedido coincide con el filtro.' : 'Aún no hay pedidos. Cuando un cliente rellene el formulario aparecerá aquí.'}</td></tr>`;
   $$('#rows tr[data-id]').forEach((tr) => tr.addEventListener('click', () => openOrder(tr.dataset.id)));
 }
 
@@ -473,6 +499,7 @@ function openOrder(id) {
       <b>Fecha</b><span>${new Date(o.creado).toLocaleString('es-ES')}</span>
       <b>Producto</b><span>${esc(o.producto)} (SKU ${esc(o.sku)})</span>
       <b>Total</b><span><b>${eur(o.total)}</b> contra reembolso</span>
+      <b>IP</b><span style="font-family:monospace">${esc(o.ip || '—')} <span id="dIpEstado" style="font-family:inherit"></span></span>
       ${o.utm && Object.keys(o.utm).length ? `<b>Origen</b><span style="font-size:.8rem">${Object.entries(o.utm).map(([k, v]) => esc(k + '=' + v)).join('<br>')}</span>` : ''}
     </div>
     <h4 style="margin:0 0 8px">Datos del cliente</h4>
@@ -496,7 +523,9 @@ function openOrder(id) {
     <a class="btn" href="tel:+34${esc(o.telefono)}"><svg class="ic"><use href="#i-phone"/></svg>Llamar</a>
     <a class="btn" target="_blank" rel="noopener" href="https://wa.me/34${esc(o.telefono)}?text=${encodeURIComponent(msg)}"><svg class="ic"><use href="#i-msg"/></svg>WhatsApp</a>
     <button class="btn" id="dSend"><svg class="ic"><use href="#i-send"/></svg>${o.n1?.ok ? 'Reenviar' : 'Enviar'} a N1</button>
+    ${o.ip ? '<button class="btn" id="dBlockIp"><svg class="ic"><use href="#i-ban"/></svg><span>IP…</span></button>' : ''}
     <button class="btn dan" id="dDel" style="margin-left:auto">Eliminar</button>`;
+  if (o.ip) refreshIpBtn(o);
 
   $('#dSave').onclick = async (e) => {
     e.target.disabled = true;
@@ -519,6 +548,49 @@ function openOrder(id) {
   };
   $('#drawer').classList.add('open'); $('#dbg').classList.add('open');
 }
+// ---------- Bloqueos ----------
+let BLOQUEOS = [];
+async function loadBloqueos() { BLOQUEOS = (await api('bloqueos')).bloqueos || []; renderBloqueos(); }
+function renderBloqueos() {
+  const fh = (d) => d ? new Date(d).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '<b>Permanente</b>';
+  $('#blRows').innerHTML = BLOQUEOS.length ? BLOQUEOS.map((b, i) => `<tr>
+    <td>${b.tipo === 'tel' ? 'Teléfono' : 'IP'}${b.manual ? ' <span class="dup" style="background:#555">manual</span>' : ''}</td>
+    <td style="font-family:monospace">${esc(b.valor)}</td>
+    <td>${b.pedido ? `<a href="#" data-ord="${esc(b.pedido)}">${esc(b.pedido)}</a>` : '—'}</td>
+    <td>${esc(b.motivo || '')}</td><td>${fh(b.creado)}</td><td>${fh(b.hasta)}</td>
+    <td><button class="btn" data-unbl="${i}">Desbloquear</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">No hay nadie bloqueado ahora mismo.</td></tr>';
+  $$('#blRows [data-unbl]').forEach((btn) => btn.onclick = async () => {
+    const b = BLOQUEOS[+btn.dataset.unbl];
+    await api('bloqueo-quitar', { tipo: b.tipo, valor: b.valor }); toast('Desbloqueado: ' + b.valor); loadBloqueos();
+  });
+  $$('#blRows [data-ord]').forEach((a) => a.onclick = (e) => { e.preventDefault(); if (ORDERS.find((o) => o.id === a.dataset.ord)) openOrder(a.dataset.ord); else toast('Ese pedido ya no existe'); });
+}
+$('#blReload').onclick = () => loadBloqueos().then(() => toast('Bloqueos actualizados'));
+$('#blAdd').onclick = async () => {
+  try {
+    await api('bloqueo-add', { tipo: $('#blTipo').value, valor: $('#blValor').value, horas: +$('#blHoras').value, motivo: $('#blMotivo').value });
+    $('#blValor').value = ''; $('#blMotivo').value = ''; toast('Bloqueado'); loadBloqueos();
+  } catch (e) { toast(e.message); }
+};
+$$('#nav button[data-tab="bloqueos"]').forEach((b) => b.addEventListener('click', () => loadBloqueos().catch(() => {})));
+
+async function refreshIpBtn(o) {
+  try { await loadBloqueos(); } catch { return; }
+  const btn = $('#dBlockIp'); if (!btn) return;
+  const bl = BLOQUEOS.find((b) => b.tipo === 'ip' && b.valor === o.ip);
+  $('#dIpEstado').innerHTML = bl ? `<span class="dup" style="background:#c0392b">bloqueada${bl.hasta ? ' hasta ' + new Date(bl.hasta).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ' (permanente)'}</span>` : '<span style="color:var(--muted)">libre</span>';
+  btn.querySelector('span').textContent = bl ? 'Desbloquear IP' : 'Bloquear IP';
+  btn.onclick = async () => {
+    if (bl) await api('bloqueo-quitar', { tipo: 'ip', valor: o.ip });
+    else {
+      const d = prompt('¿Cuántos días bloquear esta IP? (0 = para siempre)', '7'); if (d === null) return;
+      await api('bloqueo-add', { tipo: 'ip', valor: o.ip, horas: Math.max(0, +d || 0) * 24, pedido: o.id, motivo: 'Bloqueado desde el pedido ' + o.id });
+    }
+    toast(bl ? 'IP desbloqueada' : 'IP bloqueada'); refreshIpBtn(o);
+  };
+}
+
 function closeDrawer() { $('#drawer').classList.remove('open'); $('#dbg').classList.remove('open'); }
 $('#dClose').onclick = closeDrawer; $('#dbg').onclick = closeDrawer;
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeDrawer());
