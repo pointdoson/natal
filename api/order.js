@@ -29,7 +29,8 @@ export default async function handler(req, res) {
   if (!/^[6789]\d{8}$/.test(telefono)) errores.telefono = 'Teléfono no válido (9 dígitos)';
 
   const direccion = clean(b.direccion, 160);
-  if (direccion.length < 5) errores.direccion = 'Indica calle, número y piso';
+  if (direccion.length < 5 || (direccion.match(/[a-záéíóúüñ]/gi) || []).length < 3) errores.direccion = 'Escribe la calle y el número. Ej.: Calle Mayor 12, 3º B';
+  else if (!/\d/.test(direccion) && !/\bs\s*\/\s*n\b|sin n[uú]mero/i.test(direccion)) errores.direccion = 'Falta el número de la calle. Ej. casa: «Calle Mayor 12» · piso: «Calle Mayor 12, 3º B». Si no tiene número, escribe «s/n».';
 
   const cp = String(b.cp || '').replace(/\D/g, '');
   const pref = cp.slice(0, 2);
