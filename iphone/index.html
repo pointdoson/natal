@@ -637,6 +637,7 @@
   .gallery-slide img{-webkit-user-drag:none;pointer-events:none}
   .of-field.ok input{border-color:var(--teal);background:#fff}
   .of-hint{font-size:11.5px;color:var(--text-soft);margin-top:4px}
+  .of-field.err .of-hint{display:none}
 </style>
 </head>
 <body>
@@ -1088,7 +1089,7 @@
       <div class="of-err" id="ofErr"></div>
       <div class="of-field" data-f="nombre"><label for="f-nombre">Nombre y apellidos</label><input id="f-nombre" name="nombre" autocomplete="name" autocapitalize="words" maxlength="80" placeholder="María García López"><div class="of-msg">Escribe tu nombre y apellidos</div></div>
       <div class="of-field" data-f="telefono"><label for="f-tel">Teléfono (para la entrega)</label><div style="position:relative"><span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;font-weight:700;color:#444">+34</span><input id="f-tel" name="telefono" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="11" placeholder="612 345 678" style="padding-left:52px"></div><div class="of-msg">Introduce un teléfono español de 9 dígitos</div></div>
-      <div class="of-field" data-f="direccion"><label for="f-dir">Dirección</label><input id="f-dir" name="direccion" autocomplete="street-address" maxlength="160" placeholder="Calle Mayor 12, 3º B"><div class="of-hint">Calle, número, piso y puerta</div><div class="of-msg">Indica calle, número y piso</div></div>
+      <div class="of-field" data-f="direccion"><label for="f-dir">Dirección</label><input id="f-dir" name="direccion" autocomplete="street-address" maxlength="160" placeholder="Calle Mayor 12, 3º B"><div class="of-hint">Casa: «Calle Mayor 12» · Piso: añade planta y puerta, «Calle Mayor 12, 3º B»</div><div class="of-msg">Indica calle, número y piso</div></div>
       <div class="of-row">
         <div class="of-field" data-f="cp"><label for="f-cp">Código postal</label><input id="f-cp" name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="28001"><div class="of-msg">Código postal no válido</div><div class="of-prov" id="ofProv"></div></div>
         <div class="of-field" data-f="ciudad"><label for="f-ciudad">Localidad</label><input id="f-ciudad" name="ciudad" autocomplete="address-level2" autocapitalize="words" maxlength="80" placeholder="Madrid"><div class="of-msg">Indica tu localidad</div></div>
@@ -1641,15 +1642,22 @@
   var V = {
     nombre: function(v){ return v.trim().length >= 3 && /\s/.test(v.trim()); },
     telefono: function(v){ return /^[6789]\d{8}$/.test(v.replace(/[\s.\-()]/g, '').replace(/^(\+34|0034)/, '')); },
-    direccion: function(v){ return v.trim().length >= 5; },
+    direccion: function(v){ return !dirError(v); },
     cp: function(v){ return /^\d{5}$/.test(v) && !!PROV[v.slice(0, 2)] && !((S && S.envio.cpBloqueados) || []).includes(v.slice(0, 2)); },
     ciudad: function(v){ return v.trim().length >= 2; }
   };
+function dirError(v) {
+  v = String(v || '').trim().replace(/\s+/g, ' ');
+  if (v.length < 5 || (v.match(/[a-záéíóúüñ]/gi) || []).length < 3) return 'Escribe la calle y el número. Ej.: Calle Mayor 12, 3º B';
+  if (!/\d/.test(v) && !/\bs\s*\/\s*n\b|sin n[uú]mero/i.test(v)) return 'Falta el número de la calle. Ej. casa: «Calle Mayor 12» · piso: «Calle Mayor 12, 3º B». Si no tiene número, escribe «s/n».';
+  return '';
+}
   var MSG = { nombre: 'Escribe tu nombre y apellidos', telefono: 'Introduce un móvil o fijo español de 9 dígitos (empieza por 6, 7, 8 o 9)',
     direccion: 'Indica calle, número y piso', cp: 'Código postal no válido', ciudad: 'Indica tu localidad' };
   function check(n){
     var el = form.elements[n], ok = V[n](el.value), box = el.closest('.of-field');
     if (n === 'cp' && /^\d{5}$/.test(el.value) && ((S && S.envio.cpBloqueados) || []).includes(el.value.slice(0, 2))) box.querySelector('.of-msg').textContent = S.envio.mensajeBloqueo;
+    else if (n === 'direccion') box.querySelector('.of-msg').textContent = dirError(el.value) || MSG[n];
     else box.querySelector('.of-msg').textContent = MSG[n];
     box.classList.toggle('err', !ok); box.classList.toggle('ok', ok);
     return ok;
