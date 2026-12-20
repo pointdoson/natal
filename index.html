@@ -333,6 +333,7 @@ section[style*="--cream"],.band{background-image:url("data:image/svg+xml,%3Csvg 
 .step .ico .ic{color:#fff}
 @media (prefers-reduced-motion:reduce){.snow{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ann .wrap>span:first-child{opacity:1}}
+.fld.err .dir-hint{display:none}
 </style>
 </head>
 <body>
@@ -441,8 +442,9 @@ section[style*="--cream"],.band{background-image:url("data:image/svg+xml,%3Csvg 
             </div>
             <div class="fld" data-f="direccion">
               <label for="f-dir">Dirección</label>
-              <div class="inp"><svg class="ic"><use href="#i-pin"/></svg><input id="f-dir" name="direccion" autocomplete="street-address" placeholder="Calle, número, piso y puerta" required></div>
+              <div class="inp"><svg class="ic"><use href="#i-pin"/></svg><input id="f-dir" name="direccion" autocomplete="street-address" placeholder="Ej.: Calle Mayor 12, 3º B" required></div>
               <div class="msg">Indica calle, número y piso</div>
+              <div class="dir-hint" style="font-size:.78rem;color:#6b7280;margin-top:4px">Casa: «Calle Mayor 12» · Piso: añade planta y puerta, «Calle Mayor 12, 3º B»</div>
             </div>
             <div class="row2">
               <div class="fld" data-f="cp">
@@ -773,16 +775,23 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && closeModals())
 
 // ---------- Formulario ----------
 const form = $('#orderForm');
+function dirError(v) {
+  v = String(v || '').trim().replace(/\s+/g, ' ');
+  if (v.length < 5 || (v.match(/[a-záéíóúüñ]/gi) || []).length < 3) return 'Escribe la calle y el número. Ej.: Calle Mayor 12, 3º B';
+  if (!/\d/.test(v) && !/\bs\s*\/\s*n\b|sin n[uú]mero/i.test(v)) return 'Falta el número de la calle. Ej. casa: «Calle Mayor 12» · piso: «Calle Mayor 12, 3º B». Si no tiene número, escribe «s/n».';
+  return '';
+}
 const V = {
   nombre: (v) => v.trim().length >= 3 && /\s/.test(v.trim()),
   telefono: (v) => /^[6789]\d{8}$/.test(v.replace(/[\s.\-()]/g, '').replace(/^(\+34|0034)/, '')),
-  direccion: (v) => v.trim().length >= 5,
+  direccion: (v) => !dirError(v),
   cp: (v) => /^\d{5}$/.test(v) && !!PROV[v.slice(0, 2)] && !(S.envio.cpBloqueados || []).includes(v.slice(0, 2)),
   ciudad: (v) => v.trim().length >= 2,
 
 };
 function check(n) {
   const el = form.elements[n], ok = V[n](el.value), box = el.closest('.fld');
+  if (n === 'direccion') box.querySelector('.msg').textContent = dirError(el.value) || 'Indica calle, número y piso';
   box.classList.toggle('err', !ok); box.classList.toggle('ok', ok && !!el.value);
   return ok;
 }
