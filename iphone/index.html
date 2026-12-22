@@ -1558,7 +1558,7 @@
 /* ===== Navilux: producto desde el panel, versiones, formulario y pedido ===== */
 (function(){
   var T = 'iphone';
-  var S = null, sel = null, pickedVersion = false;
+  var S = null, sel = null, pick = null, qtyN = 1, pickedVersion = false;
   var $ = function(q){ return document.querySelector(q); };
   var eur = function(n){ return Number(n).toFixed(2).replace('.', ',') + ' €'; };
   var esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
@@ -1579,7 +1579,7 @@
       $('#priceDiscount').textContent = '-' + Math.round((1 - sel.precio / antes) * 100) + '%';
     }
     $('#colorLabel').textContent = sel.titulo;
-    unitPrice = sel.precio;
+    unitPrice = pick.precio / pick.cantidad;
     document.querySelectorAll('.version').forEach(function(v){ v.classList.toggle('selected', v.dataset.id === sel.id); });
     $('#ofProd').textContent = sel.titulo;
     $('#ofPrice').textContent = eur(sel.precio);
@@ -1627,7 +1627,7 @@
         '<div class="v-price"><b>' + eur(o.precio) + '</b>' + (antes > o.precio ? '<s>' + eur(antes) + '</s>' : '') + '</div></div>';
     }).join('');
     document.querySelectorAll('.version').forEach(function(v){
-      v.addEventListener('click', function(){ sel = P.ofertas.find(function(o){ return o.id === v.dataset.id; }); pickedVersion = true; render(); });
+      v.addEventListener('click', function(){ var o = P.ofertas.find(function(x){ return x.id === v.dataset.id; }); if (!o) return; pick = o; qtyN = Number(o.cantidad); sel = makeSel(pick, qtyN); pickedVersion = true; render(); });
     });
     // descripción
     $('#dTitle').textContent = P.nombre;
@@ -1636,8 +1636,8 @@
     $('#dMore').innerHTML = (P.secciones || []).map(function(x){ return '<b>' + esc(x.titulo) + '</b><br>' + esc(x.texto); }).join('<br><br>');
     $('#dSpecs').innerHTML = (P.especificaciones || []).map(function(r){ return '<b>' + esc(r[0]) + ':</b> ' + esc(r[1]); }).join('<br>');
     $('#dIncl').innerHTML = (P.incluye || []).map(function(r){ return '• ' + esc(r); }).join('<br>');
-    P.ofertas.forEach(function(o){ QTY_PRICES[o.cantidad] = Number(o.precio); });
-    sel = P.ofertas.find(function(o){ return o.etiqueta; }) || P.ofertas[0];
+    pick = P.ofertas.find(function(o){ return o.etiqueta; }) || P.ofertas[0];
+    qtyN = Number(pick.cantidad); sel = makeSel(pick, qtyN);
     render();
   }
 
@@ -1658,29 +1658,23 @@
   });
   $('#cartCheckoutBtn').addEventListener('click', function(e){
     // la cantidad del carrito elige la oferta (1, 2 o 3 juegos) que se pide
-    var o = S && offerFor(cartQty);
-    if (o) sel = o;
+    if (pick && cartQty >= 1 && cartQty <= MAX_QTY) { qtyN = cartQty; sel = makeSel(pick, qtyN); }
     closeCart(); openForm(e);
   });
   // selector de cantidad del formulario: elige la oferta (1 o 2 juegos), máximo MAX_QTY por cliente
-  // oferta para n unidades: la de la lista si existe; si no, se calcula a partir de la de 1 unidad
-  function offerFor(n){
-    var P = S.producto;
-    if (n < 1 || n > MAX_QTY) return null;
-    var o = P.ofertas.find(function(x){ return Number(x.cantidad) === n; });
-    if (o) return o;
-    var base = P.ofertas.find(function(x){ return Number(x.cantidad) === 1; });
-    if (!base) return null;
-    return { id: base.id, cantidad: n, titulo: 'Compra de ' + n + ' unidades', precio: Math.round(base.precio * n * 100) / 100, etiqueta: '', sku: base.sku };
+  // oferta según la cantidad: si es la elegida, la misma; si no, precio por unidad × cantidad
+  function makeSel(o, n){
+    if (n === Number(o.cantidad)) return o;
+    var unit = o.precio / o.cantidad;
+    return { id: o.id, cantidad: n, titulo: o.titulo + ' × ' + n, precio: Math.round(unit * n * 100) / 100, etiqueta: '', sku: o.sku,
+      antes: o.antes != null ? Math.round(o.antes / o.cantidad * n * 100) / 100 : null };
   }
   function changeQty(delta){
-    var target = sel.cantidad + delta, msg = $('#ofQtyMsg');
+    var target = qtyN + delta, msg = $('#ofQtyMsg');
     msg.textContent = '';
     if (target < 1) return;
     if (target > MAX_QTY) { msg.textContent = MAX_MSG; return; }
-    var o = offerFor(target);
-    if (!o) return;
-    sel = o; render();
+    qtyN = target; sel = makeSel(pick, qtyN); render();
   }
   $('#ofQtyPlus').addEventListener('click', function(){ changeQty(1); });
   $('#ofQtyMinus').addEventListener('click', function(){ changeQty(-1); });
