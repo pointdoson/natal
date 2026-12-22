@@ -1558,7 +1558,7 @@
 /* ===== Navilux: producto desde el panel, versiones, formulario y pedido ===== */
 (function(){
   var T = 'iphone';
-  var S = null, sel = null;
+  var S = null, sel = null, pickedVersion = false;
   var $ = function(q){ return document.querySelector(q); };
   var eur = function(n){ return Number(n).toFixed(2).replace('.', ',') + ' €'; };
   var esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
@@ -1627,7 +1627,7 @@
         '<div class="v-price"><b>' + eur(o.precio) + '</b>' + (antes > o.precio ? '<s>' + eur(antes) + '</s>' : '') + '</div></div>';
     }).join('');
     document.querySelectorAll('.version').forEach(function(v){
-      v.addEventListener('click', function(){ sel = P.ofertas.find(function(o){ return o.id === v.dataset.id; }); render(); });
+      v.addEventListener('click', function(){ sel = P.ofertas.find(function(o){ return o.id === v.dataset.id; }); pickedVersion = true; render(); });
     });
     // descripción
     $('#dTitle').textContent = P.nombre;
@@ -1645,7 +1645,17 @@
   var ov = $('#orderOverlay'), form = $('#orderForm');
   function openForm(e){ if (e) e.preventDefault(); if (!S) return; render(); ov.classList.add('show'); track('InitiateCheckout', { value: sel.precio, currency: 'EUR' }); }
   function closeForm(){ ov.classList.remove('show'); }
-  $('#mainCheckoutBtn').addEventListener('click', openForm);
+  // el primer clic en comprar lleva a elegir versión (aunque venga una preseleccionada)
+  $('#mainCheckoutBtn').addEventListener('click', function(e){
+    if (!pickedVersion) {
+      e.preventDefault();
+      var vs = document.getElementById('versionesSection');
+      if (vs) vs.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Elige la versión que quieres');
+      return;
+    }
+    openForm(e);
+  });
   $('#cartCheckoutBtn').addEventListener('click', function(e){
     // la cantidad del carrito elige la oferta (1, 2 o 3 juegos) que se pide
     var o = S && offerFor(cartQty);
