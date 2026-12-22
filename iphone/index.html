@@ -1666,15 +1666,17 @@
   // oferta para n unidades: la de la lista si existe; si no, se calcula a partir de la de 1 unidad
   function offerFor(n){
     var P = S.producto;
+    if (n < 1 || n > MAX_QTY) return null;
     var o = P.ofertas.find(function(x){ return Number(x.cantidad) === n; });
     if (o) return o;
     var base = P.ofertas.find(function(x){ return Number(x.cantidad) === 1; });
     if (!base) return null;
-    return { id: base.id, cantidad: n, titulo: n + ' ' + String(base.titulo).replace(/^1 /, ''), precio: Math.round(base.precio * n * 100) / 100, etiqueta: '', sku: base.sku };
+    return { id: base.id, cantidad: n, titulo: 'Compra de ' + n + ' unidades', precio: Math.round(base.precio * n * 100) / 100, etiqueta: '', sku: base.sku };
   }
   function changeQty(delta){
     var target = sel.cantidad + delta, msg = $('#ofQtyMsg');
     msg.textContent = '';
+    if (target < 1) return;
     if (target > MAX_QTY) { msg.textContent = MAX_MSG; return; }
     var o = offerFor(target);
     if (!o) return;
