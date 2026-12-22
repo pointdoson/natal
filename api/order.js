@@ -51,7 +51,7 @@ export default async function handler(req, res) {
     else if (n !== oferta.cantidad) {
       const base = s.producto.ofertas.find((o) => Number(o.cantidad) === 1);
       if (!base) errores.oferta = 'Elige una oferta';
-      else oferta = { ...base, cantidad: n, precio: Math.round(base.precio * n * 100) / 100, titulo: `${n} ${String(base.titulo).replace(/^1 /, '')}` };
+      else oferta = { ...base, cantidad: n, precio: Math.round(base.precio * n * 100) / 100, titulo: `Compra de ${n} unidades` };
     }
   }
   if (!oferta) errores.oferta = 'Elige una oferta';
