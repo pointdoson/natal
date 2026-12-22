@@ -1099,6 +1099,11 @@
         <div class="of-field" data-f="ciudad"><label for="f-ciudad">Localidad</label><input id="f-ciudad" name="ciudad" autocomplete="address-level2" autocapitalize="words" maxlength="80" placeholder="Madrid"><div class="of-msg">Indica tu localidad</div></div>
       </div>
       <input class="hp" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="of-qty" style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px">
+        <span style="font-size:14px;font-weight:700">Cantidad <small style="font-weight:400;color:var(--text-soft)">(máx. 2)</small></span>
+        <div class="cart-qty"><button type="button" id="ofQtyMinus" aria-label="Quitar uno">−</button><span id="ofQtyValue">1</span><button type="button" id="ofQtyPlus" aria-label="Añadir uno">+</button></div>
+      </div>
+      <div id="ofQtyMsg" style="font-size:13px;color:#c0392b;font-weight:600;min-height:18px;margin-bottom:6px"></div>
       <div class="of-sum">
         <div><span id="ofProd">—</span><span id="ofPrice">—</span></div>
         <div><span>Envío</span><span class="free">Gratis</span></div>
@@ -1579,6 +1584,7 @@
     $('#ofProd').textContent = sel.titulo;
     $('#ofPrice').textContent = eur(sel.precio);
     $('#ofTotal').textContent = eur(sel.precio);
+    $('#ofQtyValue').textContent = sel.cantidad;
   }
   window.NV = { render: render };
 
@@ -1646,6 +1652,17 @@
     if (o) sel = o;
     closeCart(); openForm(e);
   });
+  // selector de cantidad del formulario: elige la oferta (1 o 2 juegos), máximo MAX_QTY por cliente
+  function changeQty(delta){
+    var target = sel.cantidad + delta, msg = $('#ofQtyMsg');
+    msg.textContent = '';
+    if (target > MAX_QTY) { msg.textContent = MAX_MSG; return; }
+    var o = S.producto.ofertas.find(function(x){ return Number(x.cantidad) === target; });
+    if (!o) return;
+    sel = o; render();
+  }
+  $('#ofQtyPlus').addEventListener('click', function(){ changeQty(1); });
+  $('#ofQtyMinus').addEventListener('click', function(){ changeQty(-1); });
   $('#orderCloseBtn').addEventListener('click', closeForm);
   $('#okClose').addEventListener('click', closeForm);
   ov.addEventListener('click', function(e){ if (e.target === ov) closeForm(); });
