@@ -2,6 +2,10 @@
 <html lang="es">
 <head>
 <script>
+  // Regla de anuncios: /iphone solo se abre si llega desde un anuncio (URL con fbclid). Si no, va a la página principal.
+  if (location.protocol !== 'file:' && !/[?&]fbclid=/.test(location.search)) { location.replace('/'); }
+</script>
+<script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
@@ -1170,7 +1174,8 @@
   // ---------- Mini cart ----------
   var unitPrice = 0; // kept in sync with #priceCurrent (the roulette discount updates this too)
   var cartQty = 0;
-  var MAX_QTY = 3; // stock cap — trying to go past this shows the "only 3 available" message
+  var MAX_QTY = 2; // máximo por cliente en esta promoción
+  var MAX_MSG = 'Solo tienes derecho a comprar ' + MAX_QTY + ' unidades en esta promoción';
   var cartBadge = document.getElementById('cartBadge');
   var cartOverlay = document.getElementById('cartOverlay');
   var cartQtyValue = document.getElementById('cartQtyValue');
@@ -1202,7 +1207,7 @@
   }
   function renderCart(){
     var qty = Math.max(cartQty, 1);
-    cartItemPrice.textContent = formatMoney(unitPrice);
+    cartItemPrice.textContent = formatMoney(cartTotalFor(qty));
     cartTotal.textContent = formatMoney(cartTotalFor(qty));
     cartQtyValue.textContent = qty;
     cartCheckoutBtn.setAttribute('href', QTY_CHECKOUT_LINKS[qty] || BASE_CHECKOUT_URL);
@@ -1227,7 +1232,7 @@
   });
   document.getElementById('cartQtyPlus').addEventListener('click', function(){
     if (cartQty >= MAX_QTY) {
-      showToast('Solo hay ' + MAX_QTY + ' unidades disponibles');
+      showToast(MAX_MSG);
       return;
     }
     cartQty++;
@@ -1315,7 +1320,7 @@
   }
   document.getElementById('addToCartBtn').addEventListener('click', function(){
     if (cartQty >= MAX_QTY) {
-      showToast('Solo hay ' + MAX_QTY + ' unidades disponibles');
+      showToast(MAX_MSG);
       return;
     }
     cartQty++;
@@ -1563,7 +1568,7 @@
     if (!S) return;
     var P = S.producto;
     $('#priceCurrent').innerHTML = price(sel.precio);
-    var antes = P.precioAntes * sel.cantidad;
+    var antes = sel.antes != null ? Number(sel.antes) : P.precioAntes * sel.cantidad;
     if (antes > sel.precio) {
       $('#priceOld').textContent = eur(antes);
       $('#priceDiscount').textContent = '-' + Math.round((1 - sel.precio / antes) * 100) + '%';
@@ -1610,7 +1615,7 @@
     for (var i = 0; i < ims.length; i++) { var d = document.createElement('div'); d.className = 'dot' + (i ? '' : ' active'); dotsEl.appendChild(d); }
     // versiones
     $('#versions').innerHTML = P.ofertas.map(function(o){
-      var antes = P.precioAntes * o.cantidad;
+      var antes = o.antes != null ? Number(o.antes) : P.precioAntes * o.cantidad;
       return '<div class="version" data-id="' + esc(o.id) + '">' + (o.etiqueta ? '<span class="v-tag">' + esc(o.etiqueta) + '</span>' : '') +
         '<div class="v-radio"></div><div><div class="v-name">' + esc(o.titulo) + '</div><div class="v-sub">Envío gratis · Pago al recibir</div></div>' +
         '<div class="v-price"><b>' + eur(o.precio) + '</b>' + (antes > o.precio ? '<s>' + eur(antes) + '</s>' : '') + '</div></div>';
@@ -1625,6 +1630,7 @@
     $('#dMore').innerHTML = (P.secciones || []).map(function(x){ return '<b>' + esc(x.titulo) + '</b><br>' + esc(x.texto); }).join('<br><br>');
     $('#dSpecs').innerHTML = (P.especificaciones || []).map(function(r){ return '<b>' + esc(r[0]) + ':</b> ' + esc(r[1]); }).join('<br>');
     $('#dIncl').innerHTML = (P.incluye || []).map(function(r){ return '• ' + esc(r); }).join('<br>');
+    P.ofertas.forEach(function(o){ QTY_PRICES[o.cantidad] = Number(o.precio); });
     sel = P.ofertas.find(function(o){ return o.etiqueta; }) || P.ofertas[0];
     render();
   }
@@ -1634,7 +1640,12 @@
   function openForm(e){ if (e) e.preventDefault(); if (!S) return; render(); ov.classList.add('show'); track('InitiateCheckout', { value: sel.precio, currency: 'EUR' }); }
   function closeForm(){ ov.classList.remove('show'); }
   $('#mainCheckoutBtn').addEventListener('click', openForm);
-  $('#cartCheckoutBtn').addEventListener('click', function(e){ closeCart(); openForm(e); });
+  $('#cartCheckoutBtn').addEventListener('click', function(e){
+    // la cantidad del carrito elige la oferta (1, 2 o 3 juegos) que se pide
+    var o = S && S.producto.ofertas.find(function(x){ return Number(x.cantidad) === cartQty; });
+    if (o) sel = o;
+    closeCart(); openForm(e);
+  });
   $('#orderCloseBtn').addEventListener('click', closeForm);
   $('#okClose').addEventListener('click', closeForm);
   ov.addEventListener('click', function(e){ if (e.target === ov) closeForm(); });
@@ -1726,7 +1737,7 @@ function dirError(v) {
   }
 
   // Copia local del producto: se usa si la página se abre como archivo (sin servidor)
-  var LOCAL = {"tienda": {"nombre": "Navilux", "email": "atencion@tutienda.es", "whatsapp": "", "empresa": "Nombre de tu empresa S.L.", "nif": "B00000000", "direccion": "Calle Ejemplo 1, 28001 Madrid", "pixelMeta": "1541516127890811", "pixelTikTok": "", "envioTexto": "Envío GRATIS en 24/48h laborables", "corteTexto": "Pide hoy y llega antes de Reyes", "devolucionDias": 14}, "producto": {"version": "iphone-1", "nombre": "Juego de Reacción con Luces LED", "subtitulo": "Las luces bajan por la tira y hay que pulsar el botón del mismo color justo a tiempo. Sin pantallas, sin móvil: solo reflejos y muchas risas en familia.", "sku": "JUEGO-LUZ", "precioAntes": 79.9, "stockTexto": "Pocas unidades para Reyes", "ofertas": [{"id": "1", "cantidad": 1, "titulo": "1 Juego", "precio": 39.9, "etiqueta": "", "sku": "JUEGO-LUZ"}, {"id": "2", "cantidad": 2, "titulo": "2 Juegos (modo duelo)", "precio": 64.9, "etiqueta": "MÁS VENDIDO", "sku": "JUEGO-LUZ"}, {"id": "3", "cantidad": 3, "titulo": "3 Juegos", "precio": 84.9, "etiqueta": "MEJOR PRECIO", "sku": "JUEGO-LUZ"}], "beneficios": ["Cero pantallas: los niños sueltan el móvil y la tablet", "8 modos de juego y 5 niveles: de 4 años a adultos", "Mejora reflejos, concentración, memoria y colores", "Marcador digital: se acabaron las discusiones entre hermanos", "Batería recargable por USB: sin comprar pilas"], "incluye": ["1 consola con 3 botones luminosos", "1 tira de luces LED flexible", "1 batería recargable", "1 cable de carga USB", "2 cintas de velcro", "Manual y caja de regalo"], "especificaciones": [["Modos de juego", "8 (reacción, música, memoria, topo y más)"], ["Niveles", "5 de dificultad"], ["Botones", "3 botones de colores con anillo de luz"], ["Pantalla", "Marcador digital de puntos"], ["Tira de luces", "LED multicolor flexible: recta, en curva o en forma de corazón"], ["Batería", "Recargable por USB"], ["Edad", "Desde 4 años"]], "secciones": [{"titulo": "Atrapa la luz antes de que llegue", "texto": "Las luces de colores bajan por la tira hacia la consola. Cuando llegan, hay que pulsar el botón del mismo color. Rápido, divertido y adictivo: siempre hay \"una partida más\".", "imagen": "/media/juego-1.webp"}, {"titulo": "Adiós pantallas", "texto": "Un regalo que saca a los niños del móvil y la tablet. Juegan con las manos, se ríen y entrenan reflejos, atención y memoria sin darse cuenta.", "imagen": "/media/juego-4.webp"}, {"titulo": "Crece con ellos", "texto": "Cinco niveles: empieza despacio para los más pequeños y sube la dificultad cuando se vuelven más rápidos. En el nivel máximo, hasta los adultos sudan.", "imagen": "/media/juego-2.webp"}, {"titulo": "Duelo en familia", "texto": "Con dos juegos, dos jugadores se enfrentan cara a cara. El marcador decide quién gana. Perfecto para hermanos, primos y la sobremesa de Navidad.", "imagen": "/media/juego-3.webp"}], "imagenes": ["/media/juego-1.webp", "/media/juego-2.webp", "/media/juego-3.webp", "/media/juego-4.webp", "/media/juego-5.webp"], "video": ""}, "opiniones": [{"id": "e1", "ejemplo": true, "nombre": "Nombre del cliente", "ciudad": "Ciudad", "estrellas": 5, "fecha": "", "texto": "EJEMPLO – Aquí irá la opinión real de un cliente que ya recibió su pedido. Edítala desde el panel.", "foto": ""}, {"id": "e2", "ejemplo": true, "nombre": "Nombre del cliente", "ciudad": "Ciudad", "estrellas": 5, "fecha": "", "texto": "EJEMPLO – Opinión con foto del producto instalado en la casa del cliente.", "foto": ""}, {"id": "e3", "ejemplo": true, "nombre": "Nombre del cliente", "ciudad": "Ciudad", "estrellas": 4, "fecha": "", "texto": "EJEMPLO – Comentario sobre la entrega y el pago al repartidor.", "foto": ""}], "faq": [["¿Tengo que pagar algo por adelantado?", "No. Pagas en efectivo al repartidor cuando recibes el paquete en tu casa."], ["¿Cuánto tarda en llegar?", "Entre 24 y 48 horas laborables en la Península."], ["¿Desde qué edad?", "Desde 4 años. Con los 5 niveles de dificultad, también es un reto para niños mayores y adultos."], ["¿Necesita pilas?", "No. Lleva batería recargable y se carga con el cable USB incluido."], ["¿Necesita móvil o app?", "No. Se enciende y se juega. Sin pantallas ni conexión."], ["¿Y si no me gusta?", "Tienes 14 días para devolverlo. Escríbenos y te ayudamos."], ["¿Hacéis envíos a Canarias, Ceuta o Melilla?", "Por ahora solo enviamos a la Península y Baleares."]], "envio": {"cpBloqueados": ["35", "38", "51", "52"], "mensajeBloqueo": "Lo sentimos, por ahora no enviamos a Canarias, Ceuta ni Melilla."}};
+  var LOCAL = {"tienda": {"nombre": "Navilux", "email": "atencion@tutienda.es", "whatsapp": "", "empresa": "Nombre de tu empresa S.L.", "nif": "B00000000", "direccion": "Calle Ejemplo 1, 28001 Madrid", "pixelMeta": "1541516127890811", "pixelTikTok": "", "envioTexto": "Envío GRATIS en 24/48h laborables", "corteTexto": "Pide hoy y llega antes de Reyes", "devolucionDias": 14}, "producto": {"version": "iphone-1", "nombre": "Juego de Reacción con Luces LED", "subtitulo": "Las luces bajan por la tira y hay que pulsar el botón del mismo color justo a tiempo. Sin pantallas, sin móvil: solo reflejos y muchas risas en familia.", "sku": "JUEGO-LUZ", "precioAntes": 79.9, "stockTexto": "Pocas unidades para Reyes", "ofertas": [{"id": "1", "cantidad": 1, "titulo": "1 Juego", "precio": 39.9, "etiqueta": "", "sku": "JUEGO-LUZ"}, {"id": "2", "cantidad": 2, "titulo": "2 Juegos (modo duelo)", "precio": 64.9, "etiqueta": "MÁS VENDIDO", "sku": "JUEGO-LUZ"}], "beneficios": ["Cero pantallas: los niños sueltan el móvil y la tablet", "8 modos de juego y 5 niveles: de 4 años a adultos", "Mejora reflejos, concentración, memoria y colores", "Marcador digital: se acabaron las discusiones entre hermanos", "Batería recargable por USB: sin comprar pilas"], "incluye": ["1 consola con 3 botones luminosos", "1 tira de luces LED flexible", "1 batería recargable", "1 cable de carga USB", "2 cintas de velcro", "Manual y caja de regalo"], "especificaciones": [["Modos de juego", "8 (reacción, música, memoria, topo y más)"], ["Niveles", "5 de dificultad"], ["Botones", "3 botones de colores con anillo de luz"], ["Pantalla", "Marcador digital de puntos"], ["Tira de luces", "LED multicolor flexible: recta, en curva o en forma de corazón"], ["Batería", "Recargable por USB"], ["Edad", "Desde 4 años"]], "secciones": [{"titulo": "Atrapa la luz antes de que llegue", "texto": "Las luces de colores bajan por la tira hacia la consola. Cuando llegan, hay que pulsar el botón del mismo color. Rápido, divertido y adictivo: siempre hay \"una partida más\".", "imagen": "/media/juego-1.webp"}, {"titulo": "Adiós pantallas", "texto": "Un regalo que saca a los niños del móvil y la tablet. Juegan con las manos, se ríen y entrenan reflejos, atención y memoria sin darse cuenta.", "imagen": "/media/juego-4.webp"}, {"titulo": "Crece con ellos", "texto": "Cinco niveles: empieza despacio para los más pequeños y sube la dificultad cuando se vuelven más rápidos. En el nivel máximo, hasta los adultos sudan.", "imagen": "/media/juego-2.webp"}, {"titulo": "Duelo en familia", "texto": "Con dos juegos, dos jugadores se enfrentan cara a cara. El marcador decide quién gana. Perfecto para hermanos, primos y la sobremesa de Navidad.", "imagen": "/media/juego-3.webp"}], "imagenes": ["/media/juego-1.webp", "/media/juego-2.webp", "/media/juego-3.webp", "/media/juego-4.webp", "/media/juego-5.webp"], "video": ""}, "opiniones": [{"id": "e1", "ejemplo": true, "nombre": "Nombre del cliente", "ciudad": "Ciudad", "estrellas": 5, "fecha": "", "texto": "EJEMPLO – Aquí irá la opinión real de un cliente que ya recibió su pedido. Edítala desde el panel.", "foto": ""}, {"id": "e2", "ejemplo": true, "nombre": "Nombre del cliente", "ciudad": "Ciudad", "estrellas": 5, "fecha": "", "texto": "EJEMPLO – Opinión con foto del producto instalado en la casa del cliente.", "foto": ""}, {"id": "e3", "ejemplo": true, "nombre": "Nombre del cliente", "ciudad": "Ciudad", "estrellas": 4, "fecha": "", "texto": "EJEMPLO – Comentario sobre la entrega y el pago al repartidor.", "foto": ""}], "faq": [["¿Tengo que pagar algo por adelantado?", "No. Pagas en efectivo al repartidor cuando recibes el paquete en tu casa."], ["¿Cuánto tarda en llegar?", "Entre 24 y 48 horas laborables en la Península."], ["¿Desde qué edad?", "Desde 4 años. Con los 5 niveles de dificultad, también es un reto para niños mayores y adultos."], ["¿Necesita pilas?", "No. Lleva batería recargable y se carga con el cable USB incluido."], ["¿Necesita móvil o app?", "No. Se enciende y se juega. Sin pantallas ni conexión."], ["¿Y si no me gusta?", "Tienes 14 días para devolverlo. Escríbenos y te ayudamos."], ["¿Hacéis envíos a Canarias, Ceuta o Melilla?", "Por ahora solo enviamos a la Península y Baleares."]], "envio": {"cpBloqueados": ["35", "38", "51", "52"], "mensajeBloqueo": "Lo sentimos, por ahora no enviamos a Canarias, Ceuta ni Melilla."}};
   var OFFLINE = location.protocol === 'file:';
   function start(c){ S = c; build(); if (!OFFLINE) loadPixel(c.tienda && c.tienda.pixelMeta); }
   if (OFFLINE) start(LOCAL);
