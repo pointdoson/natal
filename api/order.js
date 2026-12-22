@@ -43,7 +43,17 @@ export default async function handler(req, res) {
   const email = clean(b.email, 120);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errores.email = 'Email no válido';
 
-  const oferta = s.producto.ofertas.find((o) => o.id === String(b.oferta));
+  let oferta = s.producto.ofertas.find((o) => o.id === String(b.oferta));
+  // iphone: la cantidad (1 o 2) se calcula a partir de la oferta de 1 unidad si no hay oferta para esa cantidad
+  if (oferta && tienda === 'iphone') {
+    const n = parseInt(b.cantidad, 10) || oferta.cantidad;
+    if (n < 1 || n > 2) errores.oferta = 'Solo puedes comprar 2 unidades en esta promoción';
+    else if (n !== oferta.cantidad) {
+      const base = s.producto.ofertas.find((o) => Number(o.cantidad) === 1);
+      if (!base) errores.oferta = 'Elige una oferta';
+      else oferta = { ...base, cantidad: n, precio: Math.round(base.precio * n * 100) / 100, titulo: `${n} ${String(base.titulo).replace(/^1 /, '')}` };
+    }
+  }
   if (!oferta) errores.oferta = 'Elige una oferta';
 
   if (Object.keys(errores).length) return send(res, 400, { error: 'Revisa los datos', errores });
