@@ -629,6 +629,7 @@ function collect() {
     cantidad: Math.max(1, parseInt(r.querySelector('[name=cantidad]').value) || 1),
     titulo: r.querySelector('[name=titulo]').value.trim(),
     precio: Number(r.querySelector('[name=precio]').value) || 0,
+    antes: r.querySelector('[name=antes]').value.trim() === '' ? null : (Number(r.querySelector('[name=antes]').value) || 0),
     etiqueta: r.querySelector('[name=etiqueta]').value.trim(),
     sku: r.querySelector('[name=sku]').value.trim(),
   }));
@@ -658,11 +659,12 @@ const rowTpl = (fields, extra = '') => `<div class="list-row" ${extra}>${fields}
 document.addEventListener('click', (e) => { const b = e.target.closest('.list-row .rm'); if (b) b.closest('.list-row').remove(); });
 
 function ofertaRow(o = {}) {
-  return rowTpl(`<div class="grid3" style="grid-template-columns:70px 90px 1fr 110px 1fr 1fr;gap:8px">
+  return rowTpl(`<div class="grid3" style="grid-template-columns:70px 90px 1fr 110px 110px 1fr 1fr;gap:8px">
     <label class="f" style="margin:0"><span>ID</span><input name="id" value="${esc(o.id)}"></label>
     <label class="f" style="margin:0"><span>Unidades</span><input name="cantidad" type="number" min="1" value="${esc(o.cantidad || 1)}"></label>
     <label class="f" style="margin:0"><span>Título</span><input name="titulo" value="${esc(o.titulo)}"></label>
     <label class="f" style="margin:0"><span>Precio total €</span><input name="precio" type="number" step="0.01" value="${esc(o.precio)}"></label>
+    <label class="f" style="margin:0"><span>Precio "antes" €</span><input name="antes" type="number" step="0.01" value="${o.antes != null ? esc(o.antes) : ''}" placeholder="auto"></label>
     <label class="f" style="margin:0"><span>Etiqueta</span><input name="etiqueta" value="${esc(o.etiqueta)}" placeholder="MÁS VENDIDO"></label>
     <label class="f" style="margin:0"><span>SKU N1</span><input name="sku" value="${esc(o.sku)}"></label></div>`);
 }
