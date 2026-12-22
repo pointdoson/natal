@@ -1648,16 +1648,25 @@
   $('#mainCheckoutBtn').addEventListener('click', openForm);
   $('#cartCheckoutBtn').addEventListener('click', function(e){
     // la cantidad del carrito elige la oferta (1, 2 o 3 juegos) que se pide
-    var o = S && S.producto.ofertas.find(function(x){ return Number(x.cantidad) === cartQty; });
+    var o = S && offerFor(cartQty);
     if (o) sel = o;
     closeCart(); openForm(e);
   });
   // selector de cantidad del formulario: elige la oferta (1 o 2 juegos), máximo MAX_QTY por cliente
+  // oferta para n unidades: la de la lista si existe; si no, se calcula a partir de la de 1 unidad
+  function offerFor(n){
+    var P = S.producto;
+    var o = P.ofertas.find(function(x){ return Number(x.cantidad) === n; });
+    if (o) return o;
+    var base = P.ofertas.find(function(x){ return Number(x.cantidad) === 1; });
+    if (!base) return null;
+    return { id: base.id, cantidad: n, titulo: n + ' ' + String(base.titulo).replace(/^1 /, ''), precio: Math.round(base.precio * n * 100) / 100, etiqueta: '', sku: base.sku };
+  }
   function changeQty(delta){
     var target = sel.cantidad + delta, msg = $('#ofQtyMsg');
     msg.textContent = '';
     if (target > MAX_QTY) { msg.textContent = MAX_MSG; return; }
-    var o = S.producto.ofertas.find(function(x){ return Number(x.cantidad) === target; });
+    var o = offerFor(target);
     if (!o) return;
     sel = o; render();
   }
@@ -1728,7 +1737,7 @@ function dirError(v) {
     enviando = true; var btn = $('#ofSubmit'); btn.textContent = 'Enviando…';
     $('#ofErr').style.display = 'none';
     var data = { nombre: form.elements.nombre.value.trim(), telefono: form.elements.telefono.value.replace(/\D/g, ''), direccion: form.elements.direccion.value,
-      cp: form.elements.cp.value, ciudad: form.elements.ciudad.value, web: form.elements.web.value, oferta: sel.id,
+      cp: form.elements.cp.value, ciudad: form.elements.ciudad.value, web: form.elements.web.value, oferta: sel.id, cantidad: sel.cantidad,
       origen: location.href, utm: Object.fromEntries(new URLSearchParams(location.search)) };
     try {
       var r = await fetch('/api/order?t=' + T, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
