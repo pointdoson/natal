@@ -1,13 +1,5 @@
 {
   "cleanUrls": true,
-  "redirects": [
-    {
-      "source": "/iphone",
-      "missing": [{ "type": "query", "key": "fbclid" }],
-      "destination": "/",
-      "permanent": false
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",
