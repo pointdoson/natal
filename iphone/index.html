@@ -1576,7 +1576,7 @@
     }
     $('#colorLabel').textContent = sel.titulo;
     unitPrice = pick.precio / pick.cantidad;
-    document.querySelectorAll('.version').forEach(function(v){ v.classList.toggle('selected', v.dataset.id === sel.id); });
+    document.querySelectorAll('.version').forEach(function(v){ v.classList.toggle('selected', pickedVersion && v.dataset.id === sel.id); });
     $('#ofProd').textContent = sel.titulo;
     $('#ofPrice').textContent = eur(sel.precio);
     $('#ofTotal').textContent = eur(sel.precio);
